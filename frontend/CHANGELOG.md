@@ -5,7 +5,12 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.15.0`.
+Current development version: `1.15.2`.
+
+### Fixed
+
+- Keep the bottom navigation clear of dashboard reminders and other member-page content by reserving its own space below the scrollable area.
+- Fit dashboard fund balances to one line, keeping the exact amount and currency.
 
 ### Added
 
