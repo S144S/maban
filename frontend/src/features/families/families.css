@@ -66,3 +66,6 @@
 .family-empty-art > svg { width: 100%; height: 100%; }
 .family-with-nav .family-revoke { width: 48px; height: 48px; min-height: 48px; color: var(--destructive); }
 .family-with-nav .family-revoke:hover { background: var(--error-bg); color: var(--error); }
+.family-archive-dialog [data-slot="dialog-header"] { padding-inline-end: 0; }
+.family-confirm-archive:not(:disabled) { background: var(--destructive); color: var(--destructive-foreground); }
+.family-confirm-archive:not(:disabled):is(:hover, :active) { background: var(--destructive-hover); }

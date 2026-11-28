@@ -2,11 +2,11 @@ import { SquirrelFamily } from "./SquirrelFamily";
 import { useActiveFamily } from "./ActiveFamily";
 import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Users, UserPlus, Plus, Copy, Mail, Trash2, Check } from "lucide-react";
+import { Archive, Users, UserPlus, Plus, Copy, Mail, Trash2, Check } from "lucide-react";
 import { ManagementBack } from "@/components/ManagementBack";
 import { AccountMenu } from "../auth/AccountMenu";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, ApiError, errorMessage } from "@/lib/http";
 import { ReferenceArtwork } from "../landing/ReferenceArtwork";
 import type { User } from "../auth/api";
@@ -16,7 +16,7 @@ import "../auth/auth.css";
 import "../auth/account.css";
 import "./families.css";
 
-export function FamiliesPage({ user, onBack }: { user: User; onBack: () => void }) {
+export function FamiliesPage({ user, isActive, onBack }: { user: User; isActive: boolean; onBack: () => void }) {
   const [families, setFamilies] = useState<Family[]>([]);
   const { selected, setSelected } = useActiveFamily();
   const [detail, setDetail] = useState<{family: Family; members: Member[]} | null>(null);
@@ -28,17 +28,24 @@ export function FamiliesPage({ user, onBack }: { user: User; onBack: () => void 
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [modal, setModal] = useState<"create" | "invite" | null>(null);
+  const [familyToArchive, setFamilyToArchive] = useState<Family | null>(null);
+  const archiveOpener = useRef<HTMLButtonElement>(null);
+  const cancelArchive = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [modalError, setModalError] = useState("");
   const [link, setLink] = useState("");
   const [reload, setReload] = useState(0);
   const canCreate = !families.some(f => f.owner_id === user.id);
+  const activeFamilyId = families.some(f => f.id === selected) ? selected : "";
   function report(err: unknown) {
     if (err instanceof ApiError && err.status === 401) window.location.replace(authHref("/login"));
     return errorMessage(err);
   }
   useEffect(() => {
+    setLoading(true);
+    if (!isActive) return;
     const controller = new AbortController();
-    setLoading(true); setError("");
+    setError("");
     api<{families: Family[]}>("/families", { signal: controller.signal }).then(data => {
       if (controller.signal.aborted) return;
       setFamilies(data.families);
@@ -46,19 +53,20 @@ export function FamiliesPage({ user, onBack }: { user: User; onBack: () => void 
     }).catch(err => { if (!controller.signal.aborted) setError(report(err)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reload]);
+  }, [isActive, reload, setSelected]);
   useEffect(() => {
     setDetail(null); setInvites([]);
-    if (!selected) return;
+    setDetailLoading(false);
+    if (!isActive || loading || !activeFamilyId) return;
     const controller = new AbortController();
     setDetailLoading(true);
-    api<{family: Family; members: Member[]}>(`/families/${selected}`, { signal: controller.signal }).then(async data => {
-      const list = (await api<{invitations: Invitation[]}>(`/families/${selected}/invitations`, {signal: controller.signal})).invitations;
+    api<{family: Family; members: Member[]}>(`/families/${activeFamilyId}`, { signal: controller.signal }).then(async data => {
+      const list = (await api<{invitations: Invitation[]}>(`/families/${activeFamilyId}/invitations`, {signal: controller.signal})).invitations;
       if (!controller.signal.aborted) { setDetail(data); setInvites(list); }
     }).catch(err => { if (!controller.signal.aborted) setError(report(err)); })
       .finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
     return () => controller.abort();
-  }, [selected, reload, user.id]);
+  }, [activeFamilyId, isActive, loading, reload, user.id]);
   async function perform(action: () => Promise<void>, inModal = false) {
     if (pending.current) return;
     pending.current = true; setBusy(true); setModalError(""); setError(""); setMessage("");
@@ -80,9 +88,20 @@ export function FamiliesPage({ user, onBack }: { user: User; onBack: () => void 
     }, true);
   }
   function open(next: "create" | "invite") { setModalError(""); setLink(""); setMessage(""); setModal(next); }
+  function archive(family: Family) {
+    void perform(async () => {
+      await api(`/families/${family.id}/archive`, { method: "POST" });
+      const remaining = families.filter(item => item.id !== family.id);
+      setFamilies(remaining);
+      setSelected(current => current === family.id ? remaining[0]?.id ?? "" : current);
+      setFamilyToArchive(null);
+      setMessage("خانواده بایگانی شد.");
+      setReload(value => value + 1);
+    }, true);
+  }
   return <main className="account-shell family-shell family-with-nav" dir="rtl">
     <header className="account-header"><a href="/dashboard" aria-label="مابان، داشبورد"><ReferenceArtwork variant="brand" /></a><AccountMenu /></header>
-    <div className="family-page-heading"><div className="management-title-row"><h1>خانواده‌های من</h1><ManagementBack onBack={onBack} /></div><p>کنار هم، همه چی آسون‌تره <span aria-hidden="true">😊❤️</span></p></div>
+    <div className="family-page-heading"><div className="management-title-row"><h1 ref={heading} tabIndex={-1}>خانواده‌های من</h1><ManagementBack onBack={onBack} /></div><p>کنار هم، همه چی آسون‌تره <span aria-hidden="true">😊❤️</span></p></div>
     {error && <div className="family-error" role="alert"><p className="auth-error">{error}</p><Button variant="outline" disabled={busy} onClick={() => setReload(n => n + 1)}>تلاش دوباره</Button></div>}
     {message && <p role="status" className="auth-feedback">{message}</p>}
     {loading ? <p role="status">در حال دریافت خانواده‌ها…</p> : <>
@@ -100,7 +119,12 @@ export function FamiliesPage({ user, onBack }: { user: User; onBack: () => void 
             {selected === family.id && detailLoading && <p className="family-card-loading" role="status">در حال دریافت اعضا…</p>}
             {detail?.family.id === family.id && <div className="family-card-members"><div className="family-section-heading"><h3>اعضای خانواده</h3></div>
           <ul className="family-members">{detail.members.map(member => <li key={member.user_id}><span className="family-avatar" aria-hidden="true">{Array.from(member.name)[0]}</span><div><strong>{member.name}{member.user_id === user.id ? " (شما)" : ""}</strong><p className="auth-hint">{member.user_id === detail.family.owner_id ? "سازندهٔ خانواده" : member.relationship ? relationships[member.relationship] : "عضو"}</p></div></li>)}</ul>
-          {<Button disabled={busy} onClick={() => open("invite")}><UserPlus size={18} aria-hidden="true" />دعوت عضو جدید</Button>}
+          <Button disabled={busy} onClick={() => open("invite")}><UserPlus size={18} aria-hidden="true" />دعوت عضو جدید</Button>
+          {family.owner_id === user.id && <Button ref={archiveOpener} variant="outline" disabled={busy} onClick={() => {
+            setModalError("");
+            setMessage("");
+            setFamilyToArchive(family);
+          }}><Archive data-icon="inline-start" aria-hidden="true" />بایگانی خانواده</Button>}
         </div>}
           </div>
         </li>)}</ul>
@@ -111,6 +135,34 @@ export function FamiliesPage({ user, onBack }: { user: User; onBack: () => void 
         </section>}
       </>}
     </>}
+    <Dialog open={familyToArchive !== null} onOpenChange={value => { if (!busy && !value) setFamilyToArchive(null); }}>
+      <DialogContent className="family-sheet family-archive-dialog" dir="rtl" showCloseButton={false}
+        onEscapeKeyDown={event => { if (busy) event.preventDefault(); }}
+        onInteractOutside={event => event.preventDefault()}
+        onOpenAutoFocus={event => { event.preventDefault(); cancelArchive.current?.focus(); }}
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          (archiveOpener.current ?? heading.current)?.focus({ preventScroll: true });
+        }}>
+        <DialogHeader>
+          <DialogTitle className="[overflow-wrap:anywhere]">بایگانی <bdi>«{familyToArchive?.name}»</bdi></DialogTitle>
+          <DialogDescription>
+            بعد از بایگانی، خانواده از فهرست همهٔ اعضا خارج می‌شه و لینک‌های دعوت از کار می‌افتن.
+            سوابق مالی و موجودی کیف پول حفظ می‌شن و دسترسی اعضا به اون‌ها بسته می‌شه.
+            پرداخت‌های در انتظار ممکنه بعد از بایگانی تأیید بشن.
+            فعلاً امکان بازگردوندن خانواده از داخل برنامه وجود نداره.
+          </DialogDescription>
+        </DialogHeader>
+        {modalError && <p role="alert" className="auth-error">{modalError}</p>}
+        <DialogFooter className="flex-col">
+          <Button ref={cancelArchive} variant="outline" disabled={busy} onClick={() => setFamilyToArchive(null)}>انصراف</Button>
+          <Button className="family-confirm-archive" disabled={busy || !familyToArchive}
+            onClick={() => { if (familyToArchive) archive(familyToArchive); }}>
+            {busy ? "در حال بایگانی…" : "بایگانی خانواده"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     <Dialog open={modal !== null} onOpenChange={value => { if (!busy && !value) setModal(null); }}><DialogContent className="family-sheet" dir="rtl" showCloseButton={!busy} onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}><DialogHeader><DialogTitle>{modal === "create" ? "ساخت خانواده" : "دعوت عضو جدید"}</DialogTitle><DialogDescription>{modal === "create" ? "یه نام برای خانواده انتخاب کنین. مدیریت حساب‌های خانواده با شماست." : "نسبت فرد دعوت‌شده با شما رو انتخاب کنین. همهٔ اعضا به امکانات خانواده دسترسی دارن؛ بخش مدیریت فقط برای سازنده است."}</DialogDescription></DialogHeader>
       {link ? <div className="auth-form"><p>لینک آماده‌ست؛ کپی کنین و برای فرد موردنظرتون بفرستین.</p><div className="auth-field"><label htmlFor="invitation-link">لینک دعوت</label><input id="invitation-link" value={link} readOnly dir="ltr" onFocus={e => e.target.select()} /></div><Button onClick={() => void perform(async () => { try { await navigator.clipboard.writeText(link); setMessage("لینک کپی شد."); } catch { setModalError("کپی خودکار انجام نشد؛ لینک رو انتخاب و دستی کپی کنین."); } }, true)} disabled={busy}><Copy size={18} aria-hidden="true" />کپی لینک دعوت</Button><p className="auth-hint">لینک فقط همین‌بار نمایش داده می‌شه. اگه گمش کردین، دعوت قبلی رو لغو و لینک تازه بسازین.</p>{message && <p role="status">{message}</p>}</div>
       : <form onSubmit={submit} className="auth-form"><fieldset className="auth-fields" disabled={busy}>{modal === "create" ? <div className="auth-field"><label htmlFor="family-name">نام خانواده</label><input id="family-name" name="name" required maxLength={80} placeholder="مثلاً خانوادهٔ ما" /></div> : <><div className="auth-field"><label htmlFor="relationship">نسبت با شما</label><Select id="relationship" name="relationship" defaultValue="spouse" disabled={busy} options={Object.entries(relationships).map(([value, label]) => ({ value, label }))} /></div></>}<Button type="submit">{busy ? "در حال ذخیره…" : modal === "create" ? "ساخت خانواده" : "ساخت لینک دعوت"}</Button></fieldset></form>}

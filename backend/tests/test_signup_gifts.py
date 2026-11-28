@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from conftest import seed_legacy_family
 from sqlalchemy import func, select
 from test_families import accept, account, create, invite
 from test_users import PASSWORD, register, request, verify
@@ -89,11 +90,11 @@ def test_migration_does_not_grant_existing_registrations(client, app):
     app.state.on_user_registered = None
     app.state.on_family_member_joined = None
     old_user = UUID(register(client)["id"])
-    family_id = create(client)
+    family_id = seed_legacy_family(app, old_user)
     command.upgrade(Config("alembic.ini"), "head")
     command.check(Config("alembic.ini"))
     with app.state.sessions.begin() as db:
-        claim_signup_gift(db, old_user, UUID(family_id))
+        claim_signup_gift(db, old_user, family_id)
         assert db.get(SignupGift, old_user) is None
     assert balance(client, family_id) == 0
 

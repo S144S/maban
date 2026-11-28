@@ -5,7 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.3.0`.
+Current development version: `5.4.0`.
+
+### Added
+
+- Allow family owners to archive a family. Archiving removes it from active access for all members, disables invites and family-funded reminder SMS, and retains shared financial and wallet records. In-flight payments can still settle to their original wallet. Owners can create a new active family. Run migration `46bc921a8d70` before deploying.
 
 ## [5.3.0] - 2026-11-21
 

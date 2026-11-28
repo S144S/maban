@@ -5,7 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.14.0`.
+Current development version: `1.15.0`.
+
+### Added
+
+- Add an owner-only family archive action with confirmation in My Families. After archiving, switch to another active family when available or show the empty state. Payment returns identify when the original wallet is unavailable. Requires backend 5.4.0.
 
 ## [1.14.0] - 2026-11-21
 

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -9,11 +9,15 @@ from app.database import Base
 
 class Family(Base):
     __tablename__ = "families"
-    __table_args__ = ({"schema": "families"},)
+    __table_args__ = (
+        Index("uq_families_active_owner", "owner_id", unique=True, postgresql_where=text("archived_at IS NULL")),
+        {"schema": "families"},
+    )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    owner_id: Mapped[UUID] = mapped_column(unique=True)
+    owner_id: Mapped[UUID] = mapped_column()
     name: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Membership(Base):

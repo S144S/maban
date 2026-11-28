@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from conftest import HEADERS
+from conftest import HEADERS, seed_legacy_family
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from test_families import accept, account, create, invite
@@ -160,7 +160,7 @@ def test_validation_rejects_removed_schedules_and_migration(client):
 @pytest.mark.usefixtures("before_signup_gifts")
 def test_upgrade_preserves_plant_photo_and_history(client, app):
     user = register(client)
-    family = UUID(create(client))
+    family = seed_legacy_family(app, user["id"])
     plant_id, event_id, request_id = uuid4(), uuid4(), uuid4()
     actor_id = UUID(user["id"])
     note = "رسیدگی قبل از مهاجرت"
