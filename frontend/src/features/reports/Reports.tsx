@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpLeft, ChartNoAxesCombined, Download, RefreshCw, SlidersHorizontal, Wallet, ChevronLeft, ChevronRight, Users, ChevronDown, Pencil, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpLeft, ChartNoAxesCombined, Download, RefreshCw, SlidersHorizontal, Wallet, ChevronLeft, ChevronRight, Users, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useActiveFamily } from "../families/ActiveFamily";
 import { PersianDatePicker } from "@/components/ui/persian-date-picker";
@@ -9,6 +9,7 @@ import type { Family } from "../families/api";
 import { WealthReport } from "./WealthReport";
 import { CashflowChart } from "./CashflowChart";
 import { TransactionDialog } from "./TransactionDialog";
+import { TransactionActions } from "./TransactionActions";
 import { change, dateLabel, downloadDaily, labels, money, presetRange, share, type Entry, type Range, type Report } from "./model";
 import "./reports.css";
 
@@ -145,12 +146,10 @@ function ReportContent({ familyId, userId, isOwner, range }: { familyId: string;
                 {(row.description || row.location_name) && <p>{row.description || row.location_name}</p>}
               </div>
               <span className="report-entry-amount"><bdi>{money(row.amount_toman)}</bdi><small>تومان</small></span>
-              {editable && <div className="report-transaction-actions">
-                <Button variant="ghost" size="icon" disabled={refreshing} title="ویرایش تراکنش" aria-label={`ویرایش تراکنش ${row.title ?? name}`}
-                  onClick={event => { actionButton.current = event.currentTarget; setTransaction({ row, action: "edit" }); }}><Pencil aria-hidden="true" /></Button>
-                <Button variant="ghost" size="icon" disabled={refreshing} className="report-transaction-delete" title="حذف تراکنش" aria-label={`حذف تراکنش ${row.title ?? name}`}
-                  onClick={event => { actionButton.current = event.currentTarget; setTransaction({ row, action: "delete" }); }}><Trash2 aria-hidden="true" /></Button>
-              </div>}
+              {editable && <TransactionActions name={name} disabled={refreshing} onSelect={(action, trigger) => {
+                actionButton.current = trigger;
+                setTransaction({ row, action });
+              }} />}
             </li>;
           })}
         </ul>}

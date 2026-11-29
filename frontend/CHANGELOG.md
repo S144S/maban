@@ -5,10 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.16.1`.
+Current development version: `1.16.2`.
 
 ### Fixed
 
+- Keep report transactions compact by placing edit and delete in a single menu beside the amount.
 - Remove the unintended vertical scrollbar beside dashboard balances and enable horizontal scrolling only for amounts too wide to fit.
 - Keep the bottom navigation clear of dashboard reminders and other member-page content by reserving its own space below the scrollable area.
 - Fit dashboard fund balances to one line, keeping the exact amount and currency.
