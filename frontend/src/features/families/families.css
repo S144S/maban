@@ -10,9 +10,7 @@
 .family-invitation { padding-block: 12px; border-bottom: 1px solid var(--border); }
 .family-invitation:last-child { border-bottom: 0; }
 
-.family-with-nav { padding-bottom: 130px; }
-
-.family-with-nav { padding: 0 24px max(130px, calc(110px + env(safe-area-inset-bottom))); gap: 24px; background: var(--illustration-paper); }
+.family-with-nav { padding: 0 24px 24px; gap: 24px; background: var(--illustration-paper); }
 .family-with-nav > .account-header { margin-inline: -24px; padding: 18px 24px; border-bottom: 1px solid var(--border); flex-wrap: nowrap; }
 .family-with-nav .family-account { width: 48px; height: 48px; flex-shrink: 0; border: 1px solid var(--input); border-radius: 50%; }
 .family-account svg { width: 100%; height: 100%; border-radius: inherit; }
@@ -45,7 +43,7 @@
 .family-picker { display: grid; gap: 12px; }
 .family-picker h2 { font-size: 16px; }
 .family-picker-list { display: grid; gap: 12px; padding: 0; list-style: none; }
-.family-picker-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 80px; padding: 16px; border: 1px solid var(--input); border-radius: 24px; background: var(--card); color: var(--card-foreground); text-align: start; cursor: pointer; scroll-margin-block: 24px 130px; }
+.family-picker-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 80px; padding: 16px; border: 1px solid var(--input); border-radius: 24px; background: var(--card); color: var(--card-foreground); text-align: start; cursor: pointer; }
 .family-picker-card:hover { background: var(--accent); color: var(--accent-foreground); }
 .family-picker-card[aria-expanded="true"] { background: var(--accent); color: var(--accent-foreground); border-color: var(--primary); }
 .family-picker-card:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
@@ -66,3 +64,6 @@
 .family-empty-art > svg { width: 100%; height: 100%; }
 .family-with-nav .family-revoke { width: 48px; height: 48px; min-height: 48px; color: var(--destructive); }
 .family-with-nav .family-revoke:hover { background: var(--error-bg); color: var(--error); }
+.family-archive-dialog [data-slot="dialog-header"] { padding-inline-end: 0; }
+.family-confirm-archive:not(:disabled) { background: var(--destructive); color: var(--destructive-foreground); }
+.family-confirm-archive:not(:disabled):is(:hover, :active) { background: var(--destructive-hover); }

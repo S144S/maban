@@ -8,12 +8,14 @@ import { parseReminderDate, reminderDateFields } from "@/lib/persian-date";
 import type { Family } from "../families/api";
 import { WealthReport } from "./WealthReport";
 import { CashflowChart } from "./CashflowChart";
-import { change, dateLabel, downloadDaily, labels, money, presetRange, share, type Range, type Report } from "./model";
+import { TransactionDialog } from "./TransactionDialog";
+import { TransactionActions } from "./TransactionActions";
+import { change, dateLabel, downloadDaily, labels, money, presetRange, share, type Entry, type Range, type Report } from "./model";
 import "./reports.css";
 
 const reportTabs = [{ id: "cashflow", label: "دخل‌وخرج" }, { id: "investments", label: "سرمایه" }, { id: "assets", label: "دارایی" }] as const;
 
-export function Reports() {
+export function Reports({ userId }: { userId: string }) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [section, setSection] = useState<"cashflow" | "investments" | "assets">("cashflow");
   const [families, setFamilies] = useState<Family[] | null>(null);
@@ -57,14 +59,15 @@ export function Reports() {
         {custom && <form id="report-custom-range" className="report-custom dash-form" onSubmit={applyCustom}><PersianDatePicker id="report-from" name="start" label="از تاریخ" inlineLabel required defaultValue={reminderDateFields(`${range.start}T12:00:00Z`).date} /><PersianDatePicker id="report-to" name="end" label="تا تاریخ" inlineLabel required defaultValue={reminderDateFields(`${range.end}T12:00:00Z`).date} />{rangeError && <p role="alert" className="dash-error">{rangeError}</p>}<Button type="submit">نمایش گزارش</Button></form>}
         <p className="report-range">{dateLabel(range.start)} — {dateLabel(range.end)}</p>
       </section>
-      {section !== "cashflow" ? <WealthReport key={`${section}:${range.start}:${range.end}`} kind={section} range={range} /> : error ? <div className="report-state" role="alert"><p>{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !families ? <p className="report-state" role="status">در حال دریافت خانواده‌ها…</p> : !family ? <div className="report-state"><Users size={32} aria-hidden="true" /><h2>گزارش از اولین ثبت شروع می‌شه</h2><p>یه خانواده بسازین یا به خانواده‌تون بپیوندین تا دخل‌وخرج رو اینجا ببینین.</p><Button asChild><a href="/families">رفتن به خانواده</a></Button></div> : <ReportContent key={`${family.id}:${range.start}:${range.end}`} familyId={family.id} range={range} />}
+      {section !== "cashflow" ? <WealthReport key={`${section}:${range.start}:${range.end}`} kind={section} range={range} /> : error ? <div className="report-state" role="alert"><p>{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !families ? <p className="report-state" role="status">در حال دریافت خانواده‌ها…</p> : !family ? <div className="report-state"><Users size={32} aria-hidden="true" /><h2>گزارش از اولین ثبت شروع می‌شه</h2><p>یه خانواده بسازین یا به خانواده‌تون بپیوندین تا دخل‌وخرج رو اینجا ببینین.</p><Button asChild><a href="/families">رفتن به خانواده</a></Button></div> : <ReportContent key={`${family.id}:${range.start}:${range.end}`} familyId={family.id} userId={userId} isOwner={family.owner_id === userId} range={range} />}
     </div>
   </div>;
 }
 
 const TRANSACTIONS_PAGE_SIZE = 5;
+const transactionDate = new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran" });
 
-function ReportContent({ familyId, range }: { familyId: string; range: Range }) {
+function ReportContent({ familyId, userId, isOwner, range }: { familyId: string; userId: string; isOwner: boolean; range: Range }) {
   const [data, setData] = useState<{ income: Report; expense: Report } | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -73,17 +76,22 @@ function ReportContent({ familyId, range }: { familyId: string; range: Range }) 
   const [pageData, setPageData] = useState<{ key: string; report: Report } | null>(null);
   const [pageError, setPageError] = useState("");
   const [pageRetry, setPageRetry] = useState(0);
+  const [transaction, setTransaction] = useState<{ row: Entry; action: "edit" | "delete" } | null>(null);
+  const [notice, setNotice] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const transactionSummary = useRef<HTMLElement>(null);
+  const actionButton = useRef<HTMLButtonElement>(null);
   const query = `start=${range.start}&end=${range.end}`;
   useEffect(() => {
     const controller = new AbortController();
-    setData(null); setError(""); setPage(0); setPageData(null);
+    setRefreshing(true); setError(""); setPage(0); setPageData(null); setPageError("");
     void Promise.all([api<Report>(`/families/${familyId}/income/report?${query}`, { signal: controller.signal }), api<Report>(`/families/${familyId}/expenses/report?${query}`, { signal: controller.signal })]).then(([income, expense]) => {
       if (!controller.signal.aborted) setData({ income, expense });
     }).catch(err => {
       if (controller.signal.aborted) return;
       if (err instanceof ApiError && err.status === 401) window.location.replace("/login");
       setError(errorMessage(err));
-    });
+    }).finally(() => { if (!controller.signal.aborted) setRefreshing(false); });
     return () => controller.abort();
   }, [familyId, query, revision]);
   useEffect(() => {
@@ -114,11 +122,53 @@ function ReportContent({ familyId, range }: { familyId: string; range: Range }) 
     </section>
     <section className="report-card" aria-labelledby="report-trend-title"><div className="report-section-head"><h2 id="report-trend-title">روند دخل و خرج</h2><ChartNoAxesCombined size={20} aria-hidden="true" /></div><CashflowChart income={income} expense={expense} /></section>
     <div className="report-breakdowns"><Breakdown report={expense} title="پول‌ها کجا خرج شده؟" empty="در این بازه خرجی ثبت نشده." /><Breakdown report={income} title="دخل از کجا بوده؟" empty="در این بازه دخلی ثبت نشده." /></div>
-    <details className="report-card report-transactions"><summary><h2>تراکنش ها</h2><ChevronDown size={20} aria-hidden="true" /></summary><div className="report-transactions-body"><div className="report-ledger-tabs" role="group" aria-label="نوع ثبت">{(["expense", "income"] as const).map(k => <button key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setPage(0); setPageError(""); }}>{k === "expense" ? "خرج‌ها" : "دخل‌ها"}</button>)}</div>
-      {pageError && <div role="alert"><p className="dash-error">{pageError}</p><Button variant="outline" onClick={() => setPageRetry(n => n + 1)}>تلاش دوباره</Button></div>}
-      {!ledger ? <p role="status">در حال دریافت ثبت‌ها…</p> : ledger.entries.length === 0 ? <p className="report-empty">در این بازه موردی ثبت نشده.</p> : <ul className="report-ledger">{ledger.entries.slice(0, TRANSACTIONS_PAGE_SIZE).map(row => <li key={row.id}><span className="report-ledger-icon">{kind === "income" ? <ArrowDownLeft size={18} aria-hidden="true" /> : <ArrowUpLeft size={18} aria-hidden="true" />}</span><div><strong>{kind === "income" ? labels[row.source ?? ""] ?? row.source : row.category_name ?? row.title}</strong><time dateTime={row.occurred_at ?? row.created_at}>{new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran" }).format(new Date(row.occurred_at ?? row.created_at))}</time>{(row.description || row.location_name) && <p>{row.description || row.location_name}</p>}</div><span className="report-entry-amount"><bdi>{money(row.amount_toman)}</bdi><small>تومان</small></span></li>)}</ul>}
-      {selected.count > TRANSACTIONS_PAGE_SIZE && <div className="report-pagination"><Button variant="outline" aria-label="صفحهٔ قبل" disabled={page === 0} onClick={() => { setPage(p => p - 1); setPageError(""); }}><ChevronRight size={18} /></Button><span>صفحهٔ {(page + 1).toLocaleString("fa-IR")} از {Math.ceil(selected.count / TRANSACTIONS_PAGE_SIZE).toLocaleString("fa-IR")}</span><Button variant="outline" aria-label="صفحهٔ بعد" disabled={(page + 1) * TRANSACTIONS_PAGE_SIZE >= selected.count} onClick={() => { setPage(p => p + 1); setPageError(""); }}><ChevronLeft size={18} /></Button></div>}
-    </div></details>
+    <details className="report-card report-transactions" aria-busy={refreshing}>
+      <summary ref={transactionSummary}><h2>تراکنش‌ها</h2><ChevronDown size={20} aria-hidden="true" /></summary>
+      <div className="report-transactions-body">
+        <div className="report-ledger-tabs" role="group" aria-label="نوع ثبت">
+          {(["expense", "income"] as const).map(k => <button key={k} disabled={refreshing} aria-pressed={kind === k}
+            onClick={() => { setKind(k); setPage(0); setPageError(""); }}>{k === "expense" ? "خرج‌ها" : "دخل‌ها"}</button>)}
+        </div>
+        {notice && <p className="auth-feedback" role="status">{notice}</p>}
+        {pageError && <div role="alert"><p className="dash-error">{pageError}</p><Button variant="outline" onClick={() => setPageRetry(n => n + 1)}>تلاش دوباره</Button></div>}
+        {!ledger ? <p role="status">در حال دریافت ثبت‌ها…</p> : ledger.entries.length === 0 ? <p className="report-empty">در این بازه موردی ثبت نشده.</p> : <ul className="report-ledger">
+          {ledger.entries.slice(0, TRANSACTIONS_PAGE_SIZE).map(row => {
+            const category = row.category_name ?? row.title;
+            const name = kind === "income"
+              ? labels[row.source ?? ""] ?? row.source
+              : row.title && row.title !== "خرج" ? row.title : category;
+            const date = row.occurred_at ?? row.created_at;
+            const editable = row.version !== undefined && (isOwner || row.created_by === userId);
+            return <li key={row.id}>
+              <span className="report-ledger-icon">{kind === "income" ? <ArrowDownLeft size={18} aria-hidden="true" /> : <ArrowUpLeft size={18} aria-hidden="true" />}</span>
+              <div><strong>{name}</strong><time dateTime={date}>{transactionDate.format(new Date(date))}</time>
+                {kind === "expense" && category && category !== name && <p>{category}</p>}
+                {(row.description || row.location_name) && <p>{row.description || row.location_name}</p>}
+              </div>
+              <span className="report-entry-amount"><bdi>{money(row.amount_toman)}</bdi><small>تومان</small></span>
+              {editable && <TransactionActions name={name} disabled={refreshing} onSelect={(action, trigger) => {
+                actionButton.current = trigger;
+                setTransaction({ row, action });
+              }} />}
+            </li>;
+          })}
+        </ul>}
+        {selected.count > TRANSACTIONS_PAGE_SIZE && <div className="report-pagination"><Button variant="outline" aria-label="صفحهٔ قبل" disabled={refreshing || page === 0} onClick={() => { setPage(p => p - 1); setPageError(""); }}><ChevronRight size={18} /></Button><span>صفحهٔ {(page + 1).toLocaleString("fa-IR")} از {Math.ceil(selected.count / TRANSACTIONS_PAGE_SIZE).toLocaleString("fa-IR")}</span><Button variant="outline" aria-label="صفحهٔ بعد" disabled={refreshing || (page + 1) * TRANSACTIONS_PAGE_SIZE >= selected.count} onClick={() => { setPage(p => p + 1); setPageError(""); }}><ChevronLeft size={18} /></Button></div>}
+      </div>
+    </details>
+    {transaction && <TransactionDialog familyId={familyId} kind={kind} row={transaction.row} action={transaction.action}
+      onCancel={() => setTransaction(null)}
+      onRestoreFocus={saved => {
+        const opener = actionButton.current;
+        if (!saved && opener?.isConnected) opener.focus({ preventScroll: true });
+        else transactionSummary.current?.focus({ preventScroll: true });
+      }}
+      onSaved={() => {
+        setNotice(transaction.action === "edit" ? "تغییرات تراکنش ذخیره شد." : "تراکنش حذف شد.");
+        setTransaction(null);
+        setRefreshing(true);
+        setRevision(n => n + 1);
+      }} />}
     <div className="report-actions"><Button variant="outline" onClick={() => downloadDaily(income, expense)}><Download size={18} aria-hidden="true" />خروجی روزانه CSV</Button><Button variant="ghost" onClick={() => setRevision(n => n + 1)}><RefreshCw size={18} aria-hidden="true" />به‌روزرسانی</Button></div>
   </>;
 }

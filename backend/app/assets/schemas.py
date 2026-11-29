@@ -37,7 +37,16 @@ class CreateCar(AssetInput):
         return self
 
 
-CreateAsset = Annotated[CreateProperty | CreateCar, Field(discriminator="kind")]
+class CreateSavings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["savings"]
+    title: Name
+    savings_amount_toman: Annotated[int, Field(strict=True, gt=0, le=1000000000000)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+    request_id: UUID
+
+
+CreateAsset = Annotated[CreateProperty | CreateCar | CreateSavings, Field(discriminator="kind")]
 
 
 class SetAssetRate(BaseModel):

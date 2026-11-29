@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import Depends
 
 from app.families.dependencies import Service
+from app.families.service import find_member_family
 
 
 class FamilyAccess:
@@ -30,10 +31,5 @@ Access = Annotated[FamilyAccess, Depends(access)]
 
 
 def is_member(db, family_id: UUID, user_id: UUID) -> bool:
-    """Worker authorization in the caller transaction; no entities escape."""
-    from sqlalchemy import select
-
-    from app.families.models import Membership
-
-    return db.scalar(select(Membership.id).where(
-        Membership.family_id == family_id, Membership.user_id == user_id)) is not None
+    """Check active membership in the caller transaction."""
+    return find_member_family(db, family_id, user_id) is not None

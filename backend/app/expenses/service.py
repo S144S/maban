@@ -53,16 +53,10 @@ class Expense:
         existing = self.db.scalar(select(ExpenseEntry).where(
             ExpenseEntry.family_id == family_id, ExpenseEntry.request_id == data.request_id))
         if existing is not None:
-            if any(getattr(existing, key) != value for key, value in submitted.items()):
+            if existing.version != 1 or any(getattr(existing, key) != value for key, value in submitted.items()):
                 raise ExpenseError("این درخواست قبلاً با اطلاعات دیگه ثبت شده؛ فرم رو دوباره باز کنین.")
             return self.view(existing)
-        category = None
-        if data.category_id is not None:
-            category = self.db.scalar(select(ExpenseCategory).where(
-                ExpenseCategory.id == data.category_id, ExpenseCategory.family_id == family_id
-            ))
-            if category is None:
-                raise ExpenseError("دسته‌بندی در این خانواده پیدا نشد؛ دوباره انتخاب کنین.", 404)
+        category = self.find_category(family_id, data.category_id)
         values = {
             "family_id": family_id,
             "amount_toman": data.amount_toman,
@@ -87,21 +81,70 @@ class Expense:
                 ExpenseEntry.family_id == family_id, ExpenseEntry.request_id == data.request_id
             )
         )
-        if any(getattr(row, key) != value for key, value in values.items()):
+        if row.version != 1 or any(getattr(row, key) != value for key, value in values.items()):
             raise ExpenseError("این درخواست قبلاً با اطلاعات دیگه ثبت شده؛ فرم رو دوباره باز کنین.")
         return self.view(row)
 
+    def find_category(self, family_id, category_id):
+        if category_id is None:
+            return None
+        category = self.db.scalar(select(ExpenseCategory).where(
+            ExpenseCategory.id == category_id, ExpenseCategory.family_id == family_id,
+        ))
+        if category is None:
+            raise ExpenseError("دسته‌بندی در این خانواده پیدا نشد؛ دوباره انتخاب کنین.", 404)
+        return category
+
+    def editable_entry(self, family_id, user_id, entry_id):
+        row = self.db.scalar(select(ExpenseEntry).where(
+            ExpenseEntry.family_id == family_id, ExpenseEntry.id == entry_id,
+        ).with_for_update())
+        if row is None:
+            raise ExpenseError("تراکنش پیدا نشد.", 404)
+        if row.created_by != user_id:
+            self.access.require_owner(family_id, user_id)
+        return row
+
+    def update(self, family_id, user_id, entry_id, data):
+        self.access.authorize(family_id, user_id)
+        self.lock_categories(family_id)
+        row = self.editable_entry(family_id, user_id, entry_id)
+        if row.deleted_at is not None or row.version != data.version:
+            raise ExpenseError("این تراکنش تغییر کرده؛ گزارش رو به‌روز کنین و دوباره امتحان کنین.")
+        self.access.require_member(family_id, data.paid_by_member_id)
+        category = self.find_category(family_id, data.category_id)
+        row.amount_toman = data.amount_toman
+        row.category = data.category or "other"
+        row.category_id = data.category_id
+        row.category_name = category.name if category else None
+        row.paid_by_member_id = data.paid_by_member_id
+        row.title = data.title
+        row.description = data.description or None
+        if "occurred_at" in data.model_fields_set:
+            row.occurred_at = data.occurred_at
+        row.version += 1
+        return self.view(row)
+
+    def delete(self, family_id, user_id, entry_id, version):
+        self.access.authorize(family_id, user_id)
+        row = self.editable_entry(family_id, user_id, entry_id)
+        if row.deleted_at is not None:
+            return
+        if row.version != version:
+            raise ExpenseError("این تراکنش تغییر کرده؛ گزارش رو به‌روز کنین و دوباره امتحان کنین.")
+        row.deleted_at = datetime.now(UTC)
+        row.version += 1
+
     def list(self, family_id, user_id, offset):
         self.access.authorize(family_id, user_id)
-        query = select(ExpenseEntry).where(ExpenseEntry.family_id == family_id)
+        scope = (ExpenseEntry.family_id == family_id, ExpenseEntry.deleted_at.is_(None))
+        query = select(ExpenseEntry).where(*scope)
         occurred_at = func.coalesce(ExpenseEntry.occurred_at, ExpenseEntry.created_at)
         rows = self.db.scalars(
             query.order_by(occurred_at.desc(), ExpenseEntry.id.desc()).offset(offset).limit(50)
         ).all()
         count, total = self.db.execute(
-            select(func.count(), func.coalesce(func.sum(ExpenseEntry.amount_toman), 0)).where(
-                ExpenseEntry.family_id == family_id
-            )
+            select(func.count(), func.coalesce(func.sum(ExpenseEntry.amount_toman), 0)).where(*scope)
         ).one()
         return {
             "entries": [self.view(row) for row in rows],
@@ -186,7 +229,8 @@ class Expense:
         row = self.editable_category(family_id, user_id, category_id)
         default = self.ensure_default(family_id, user_id)
         self.db.execute(update(ExpenseEntry).where(
-            ExpenseEntry.family_id == family_id, ExpenseEntry.category_id == category_id
+            ExpenseEntry.family_id == family_id, ExpenseEntry.category_id == category_id,
+            ExpenseEntry.deleted_at.is_(None),
         ).values(category_id=default.id, category_name=default.name))
         self.db.delete(row)
         self.db.flush()
@@ -211,13 +255,13 @@ class Expense:
         since = datetime.combine(start, time.min, zone)
         until = datetime.combine(end + timedelta(days=1), time.min, zone)
         previous = since - (until - since)
-        scope = ExpenseEntry.family_id == family_id
+        scope = (ExpenseEntry.family_id == family_id, ExpenseEntry.deleted_at.is_(None))
         occurred_at = func.coalesce(ExpenseEntry.occurred_at, ExpenseEntry.created_at)
-        period = (scope, occurred_at >= since, occurred_at < until)
+        period = (*scope, occurred_at >= since, occurred_at < until)
         count, total = self.db.execute(select(func.count(), func.coalesce(func.sum(ExpenseEntry.amount_toman), 0))
             .where(*period)).one()
         previous_total = self.db.scalar(select(func.coalesce(func.sum(ExpenseEntry.amount_toman), 0))
-            .where(scope, occurred_at >= previous, occurred_at < since))
+            .where(*scope, occurred_at >= previous, occurred_at < since))
         day = func.date(func.timezone("Asia/Tehran", occurred_at))
         daily = self.db.execute(select(day, func.sum(ExpenseEntry.amount_toman), func.count())
             .where(*period).group_by(day).order_by(day)).all()
@@ -233,4 +277,5 @@ class Expense:
                 "previous_start": previous.date().isoformat(), "previous_end": (start - timedelta(days=1)).isoformat(),
                 "daily": [{"date": d.isoformat(), "total_toman": str(v), "count": n} for d, v, n in daily],
                 "groups": [{"key": k, "name": label, "total_toman": str(v), "count": n} for k, label, v, n in groups],
-                "entries": [self.view(row) for row in rows], "offset": offset}
+                "entries": [{**self.view(row), "version": row.version, "created_by": str(row.created_by)}
+                            for row in rows], "offset": offset}

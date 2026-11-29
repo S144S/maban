@@ -5,7 +5,22 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.14.0`.
+Current development version: `1.17.0`.
+
+### Fixed
+
+- Keep report transactions compact by placing edit and delete in a single menu beside the amount.
+- Remove the unintended vertical scrollbar beside dashboard balances and enable horizontal scrolling only for amounts too wide to fit.
+- Keep the bottom navigation clear of dashboard reminders and other member-page content by reserving its own space below the scrollable area.
+- Fit dashboard fund balances to one line, keeping the exact amount and currency.
+
+### Added
+
+- Add a savings option to the personal assets form and include it in the assets balance and report. Requires backend 5.6.0.
+
+- Add editing and confirmed deletion of income and expenses from the Reports transaction list for transaction creators and family owners. Refresh the report after each change. Requires backend 5.5.0.
+
+- Add an owner-only family archive action with confirmation in My Families. After archiving, switch to another active family when available or show the empty state. Payment returns identify when the original wallet is unavailable. Requires backend 5.4.0.
 
 ## [1.14.0] - 2026-11-21
 

@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from conftest import HEADERS
+from conftest import HEADERS, seed_legacy_family
 from fastapi.testclient import TestClient
 from test_families import accept, account, create, invite
 from test_users import register
@@ -240,7 +240,7 @@ def test_named_list_migration_preserves_items_and_receipts(client, app):
     from sqlalchemy import text
 
     user = register(client)
-    family = create(client)
+    family = seed_legacy_family(app, user["id"])
     item_id, receipt = uuid4(), uuid4()
     with app.state.engine.begin() as db:
         db.execute(text("INSERT INTO shopping.items (id,family_id,name,quantity,note,created_by,created_at,"
@@ -396,9 +396,9 @@ def test_concurrent_creates_and_versioned_edits(client, app):
 
 @pytest.mark.parametrize("app", ["d2ea71b93508"], indirect=True)
 @pytest.mark.usefixtures("before_signup_gifts")
-def test_empty_schema_upgrade_and_safe_downgrade(client):
-    register(client)
-    family = create(client)
+def test_empty_schema_upgrade_and_safe_downgrade(client, app):
+    user = register(client)
+    family = seed_legacy_family(app, user["id"])
     command.upgrade(Config("alembic.ini"), "head")
     command.check(Config("alembic.ini"))
     assert client.get(f"/api/families/{family}/shopping").json()["pending_count"] == 0

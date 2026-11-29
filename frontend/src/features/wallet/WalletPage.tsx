@@ -25,30 +25,46 @@ export function WalletPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const params = new URLSearchParams(window.location.search);
+  const returnedFamily = params.get("family");
+  const payment = params.get("payment");
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError("");
     api<{ families: Family[] }>("/families", { signal: controller.signal }).then(result => {
       if (controller.signal.aborted) return;
       setFamilies(result.families);
-      const returned = new URLSearchParams(window.location.search).get("family");
-      if (result.families.some(f => f.id === returned)) setSelected(returned!);
+      if (returnedFamily && result.families.some(f => f.id === returnedFamily)) setSelected(returnedFamily);
     }).catch(err => {
       if (controller.signal.aborted) return;
       if (err instanceof ApiError && err.status === 401) window.location.replace("/login");
       else setError(errorMessage(err));
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [retry, setSelected]);
+  }, [retry, returnedFamily, setSelected]);
   const family = families.find(f => f.id === selected) ?? families[0];
+  const unavailablePayment = payment && returnedFamily && !loading && !error
+    && !families.some(f => f.id === returnedFamily);
+  const paymentNotice = unavailablePayment ? <p role="status" className="credit-wallet-notice">
+    {payment === "confirmed" ? "پرداخت تأیید شد. دسترسی به کیف پول این پرداخت بسته است."
+      : "پرداخت تأیید نشده و دسترسی به کیف پول این پرداخت بسته است."}
+  </p> : null;
   if (loading || error || !family) return <main className="account-shell account-page" dir="rtl">
     <h1>کیف پول خانواده</h1><a href="/account">بازگشت به حساب کاربری</a>
+    {paymentNotice}
     {loading ? <p role="status">در حال دریافت خانواده‌ها…</p> : error ? <div role="alert"><p>{error}</p><Button onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : <p>برای کیف پول مشترک، اول <a href="/families">یه خانواده بسازین یا عضو خانواده بشین</a>.</p>}
   </main>;
-  return <FamilyCreditWallet key={family.id} familyId={family.id} selector={disabled => <div className="auth-field"><label htmlFor="credit-wallet-family">خانوادهٔ کیف پول</label><Select id="credit-wallet-family" value={family.id} disabled={disabled} options={families.map(f => ({ value: f.id, label: f.name }))} onValueChange={setSelected} /></div>} />;
+  return <FamilyCreditWallet key={family.id} familyId={family.id}
+    payment={!returnedFamily || returnedFamily === family.id ? payment : null}
+    selector={disabled => <>
+      {paymentNotice}
+      <div className="auth-field"><label htmlFor="credit-wallet-family">خانوادهٔ کیف پول</label><Select id="credit-wallet-family" value={family.id} disabled={disabled} options={families.map(f => ({ value: f.id, label: f.name }))} onValueChange={setSelected} /></div>
+    </>} />;
 }
 
-function FamilyCreditWallet({ familyId, selector }: { familyId: string; selector: (disabled: boolean) => ReactNode }) {
+function FamilyCreditWallet({ familyId, payment, selector }: {
+  familyId: string; payment: string | null; selector: (disabled: boolean) => ReactNode;
+}) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [topups, setTopups] = useState<Topup[]>([]);
@@ -63,7 +79,7 @@ function FamilyCreditWallet({ familyId, selector }: { familyId: string; selector
   const [message, setMessage] = useState("");
   const pending = useRef(false);
   const request = useRef<{ amount: number; id: string } | null>(null);
-  const initialPayment = useRef(new URLSearchParams(window.location.search).get("payment"));
+  const initialPayment = useRef(payment);
 
   useEffect(() => { document.title = "کیف پول خانواده | مابان"; }, []);
   useEffect(() => {

@@ -4,7 +4,7 @@
 .dash-account svg { display: block; width: 100%; height: 100%; border-radius: inherit; }
 .dash-account:hover { outline: 2px solid var(--border); outline-offset: 2px; }
 .dash-account:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
-.dash-main { padding: 26px 24px 110px; }
+.dash-main { padding: 26px 24px 24px; }
 .dash-section-divider { width: 100%; margin-block: 28px; border: 0; border-block-start: 1px solid var(--border); }
 .management-hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block-start: 24px; }
 .management-hub > button { min-width: 0; min-height: 96px; padding: 12px 4px; flex-direction: column; gap: 12px; border-radius: 24px; white-space: normal; }
@@ -71,7 +71,6 @@
 
 .dash-transaction-icon { border-radius: 50%; background: var(--scene-peach); }
 .dash-income { background: var(--scene-lime); }
-.dash-main { padding-bottom: 130px; }
 .dash-add { min-height: 54px; }
 
 .dash-home-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 20px; }
@@ -87,14 +86,20 @@
 .wallet-balance-heading h1 { min-width: 0; flex: 1; font-size: 13px; font-weight: 600; line-height: 1.9; overflow-wrap: anywhere; }
 .wallet-visibility { flex-shrink: 0; color: var(--muted-foreground); }
 .wallet-balance-amount { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 4px; min-width: 0; padding-block: 0; margin: 0; color: var(--foreground); }
-.wallet-balance-amount bdi { min-width: 0; max-width: 100%; font-size: clamp(14px, 12cqi, 30px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wallet-balance-digits { min-width: 0; white-space: nowrap; }
+.wallet-balance-digits[tabindex="0"] { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.wallet-balance-digits bdi { display: inline-block; font-size: clamp(0.875rem, 12cqi, 1.875rem); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .wallet-balance-amount small { font-size: 11px; white-space: nowrap; flex-shrink: 0; color: var(--muted-foreground); }
 .wallet-balance-notice { font-size: 13px; color: var(--muted-foreground); }
 .wallet-balance-notice:empty { display: none; }
 .wallet-balance .wallet-family { margin-block: 0; }
-@media (max-width: 360px) { .wallet-balance { padding: 12px; } .wallet-balance-heading { gap: 4px; } .wallet-balance-heading h1 { font-size: 12px; } }
-
-.wallet-balance-amount-compact bdi { font-size: clamp(12px, 9cqi, 20px); }
+@media (max-width: 360px) {
+  .wallet-balance { padding: 12px 10px; }
+  .wallet-balance-row { gap: 6px; }
+  .wallet-balance-heading { gap: 4px; }
+  .wallet-balance-heading h1 { font-size: 12px; }
+  .wallet-balance-icon { width: 28px; height: 28px; }
+}
 
 .dash-home-actions > .home-action { min-width: 0; min-height: 80px; flex-direction: column; gap: 8px; padding: 10px 2px; border-radius: 20px; font-size: 12px; line-height: 1.7; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .dash-home-actions > .home-action svg { width: 22px; height: 22px; }

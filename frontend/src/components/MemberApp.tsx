@@ -29,7 +29,7 @@ function MemberContent({ user }: { user: User }) {
     if (page === "families") setFamilyVisited(true);
     else setDashboardPage(page);
     setActive(page);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    content.current?.scrollTo({ top: 0, behavior: "instant" });
     requestAnimationFrame(() => {
       const heading = content.current?.querySelector<HTMLElement>("[data-active-panel='true'] h1");
       if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
@@ -47,12 +47,14 @@ function MemberContent({ user }: { user: User }) {
     return () => window.removeEventListener("popstate", restore);
   }, []);
   useEffect(() => { document.title = active === "purchases" ? "خریدهای خونه | مابان" : active === "plants" ? "گلدون‌های ما | مابان" : active === "families" ? "خانواده | مابان" : active === "finance" ? "مالی | مابان" : active === "reminders" ? "یادآورها | مابان" : active === "budgets" ? "مدیریت | مابان" : active === "reports" ? "گزارش | مابان" : "داشبورد | مابان"; }, [active]);
-  return <div ref={content}>
-    <div hidden={active === "families"} data-active-panel={active !== "families"}>
-      {managementPage && !access.allowed ? <main className="account-shell" dir="rtl"><h1>مدیریت خانواده</h1>{access.loading ? <p role="status">در حال بررسی دسترسی…</p> : access.error ? <div role="alert"><p className="dash-error">{access.error}</p><Button variant="outline" onClick={access.retry}>تلاش دوباره</Button></div> : <p>مدیریت این خانواده برای سازنده و همسره.</p>}<Button variant="outline" onClick={() => navigate("home")}>بازگشت به خانه</Button><Button variant="ghost" onClick={() => navigate("families")}>انتخاب یا ساخت خانواده</Button></main> : <DashboardPage key={selected} user={user} page={dashboardPage} onNavigate={navigate} />}
-    </div>
-    <div hidden={active !== "families"} data-active-panel={active === "families"}>
-      {familyVisited && <FamiliesPage user={user} onBack={() => navigate(access.allowed ? "budgets" : "home")} />}
+  return <div className="member-layout">
+    <div className="member-scroll" ref={content}>
+      <div hidden={active === "families"} data-active-panel={active !== "families"}>
+        {managementPage && !access.allowed ? <main className="account-shell" dir="rtl"><h1>مدیریت خانواده</h1>{access.loading ? <p role="status">در حال بررسی دسترسی…</p> : access.error ? <div role="alert"><p className="dash-error">{access.error}</p><Button variant="outline" onClick={access.retry}>تلاش دوباره</Button></div> : <p>مدیریت این خانواده برای سازنده و همسره.</p>}<Button variant="outline" onClick={() => navigate("home")}>بازگشت به خانه</Button><Button variant="ghost" onClick={() => navigate("families")}>انتخاب یا ساخت خانواده</Button></main> : <DashboardPage key={selected} user={user} page={dashboardPage} onNavigate={navigate} />}
+      </div>
+      <div hidden={active !== "families"} data-active-panel={active === "families"}>
+        {familyVisited && <FamiliesPage user={user} isActive={active === "families"} onBack={() => navigate(access.allowed ? "budgets" : "home")} />}
+      </div>
     </div>
     <BottomNavigation active={active} onNavigate={navigate} canManage={access.allowed} />
   </div>;

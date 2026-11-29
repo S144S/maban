@@ -4,6 +4,7 @@ import { PersianDatePicker } from "@/components/ui/persian-date-picker";
 import { parseReminderDate, reminderDateFields } from "@/lib/persian-date";
 import { CategoryField } from "../expenses/CategoryField";
 import { PersonalFundValue } from "./PersonalFundValue";
+import { WalletBalanceAmount } from "./WalletBalanceAmount";
 import { AssetDialog } from "../assets/AssetDialog";
 import { InvestmentDialog } from "../investments/InvestmentDialog";
 import { LocationField } from "../money-locations/LocationField";
@@ -118,7 +119,7 @@ export function FamilyWallet({ userId }: { userId: string }) {
         <div className="wallet-balance-value">
       {fund === "general" ? <>
       {loading ? <p role="status">در حال دریافت موجودی…</p> : error ? <div role="alert"><p className="dash-error">{error}</p><Button variant="ghost" onClick={() => setRevision(n => n + 1)}>تلاش دوباره</Button></div> : wallet ? <>
-        <p className={`wallet-balance-amount${!hidden && balanceLabel.length > 13 ? " wallet-balance-amount-compact" : ""}`}><bdi>{hidden ? "••••••" : balanceLabel}</bdi> <small>تومان</small></p>
+        <WalletBalanceAmount label={hidden ? "••••••" : balanceLabel} />
       </> : <p>برای ثبت دخل‌وخرج، اول از <a href="/families" className="underline">صفحهٔ خانواده</a> یه خانواده بسازین یا عضو خانواده بشین.</p>}
       </> : <PersonalFundValue key={fund} fund={fund} revision={revision} hidden={hidden} />}
         </div>

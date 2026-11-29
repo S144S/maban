@@ -14,6 +14,21 @@ from app.main import create_app
 HEADERS = {"Origin": "http://127.0.0.1:6201", "X-Maban-Request": "1"}
 
 
+def seed_legacy_family(app, owner_id):
+    """Seed a family on a migration revision from before the archive column."""
+    family_id = uuid4()
+    with app.state.engine.begin() as db:
+        db.execute(text(
+            "INSERT INTO families.families (id, owner_id, name, created_at) "
+            "VALUES (:family, :owner, 'خانوادهٔ ما', now())"
+        ), {"family": family_id, "owner": owner_id})
+        db.execute(text(
+            "INSERT INTO families.memberships (id, family_id, user_id, joined_at) "
+            "VALUES (:id, :family, :owner, now())"
+        ), {"id": uuid4(), "family": family_id, "owner": owner_id})
+    return family_id
+
+
 @pytest.fixture
 def app(monkeypatch, request):
     url = make_url(
