@@ -7,6 +7,8 @@ and independent Semantic Versioning.
 
 Current development version: `1.17.0`.
 
+## [1.17.0] - 2026-11-29
+
 ### Fixed
 
 - Keep report transactions compact by placing edit and delete in a single menu beside the amount.
