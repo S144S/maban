@@ -20,12 +20,15 @@ class Assets:
 
     @staticmethod
     def view(row):
-        return {"id": str(row.id), "kind": row.kind, "title": row.title, "location": row.location,
+        result = {"id": str(row.id), "kind": row.kind, "title": row.title, "location": row.location,
                 "area_sqm": str(row.area_sqm) if row.area_sqm is not None else None,
                 "brand": row.brand, "model": row.model, "manufacture_year": row.manufacture_year,
                 "year_calendar": row.year_calendar, "purchase_price_toman": row.purchase_price_toman,
                 "price_per_sqm_toman": row.price_per_sqm_toman,
                 "description": row.description, "created_at": row.created_at.isoformat()}
+        if row.kind == "savings":
+            result["savings_amount_toman"] = row.savings_amount_toman
+        return result
 
     def create(self, user_id, data):
         self.begin_history(user_id)
@@ -49,6 +52,7 @@ class Assets:
 
     def summary(self, user_id):
         value = case(
+            (Asset.kind == "savings", cast(Asset.savings_amount_toman, Numeric)),
             (Asset.price_per_sqm_toman.is_not(None), Asset.area_sqm * cast(Asset.price_per_sqm_toman, Numeric)),
             else_=cast(Asset.purchase_price_toman, Numeric),
         )
@@ -61,14 +65,15 @@ class Assets:
 
 
     def rates(self, user_id):
-        rows = self.db.scalars(select(Asset).where(Asset.user_id == user_id)
+        rows = self.db.scalars(select(Asset).where(Asset.user_id == user_id, Asset.kind != "savings")
                                .order_by(Asset.kind, Asset.created_at, Asset.id)).all()
         return {"entries": [{**self.view(row), "unit_price_toman": row.current_unit_price_toman}
                             for row in rows]}
 
     def set_rate(self, user_id, asset_id, data):
         self.begin_history(user_id)
-        row = self.db.scalar(select(Asset).where(Asset.user_id == user_id, Asset.id == asset_id)
+        row = self.db.scalar(select(Asset).where(
+            Asset.user_id == user_id, Asset.id == asset_id, Asset.kind != "savings")
                              .with_for_update())
         if row is None:
             raise AssetError("این دارایی در صندوق شما پیدا نشد.")
@@ -78,7 +83,8 @@ class Assets:
         self.snapshot(user_id)
 
     def current_summary(self, user_id):
-        value = case((Asset.kind == "car", cast(Asset.current_unit_price_toman, Numeric)),
+        value = case((Asset.kind == "savings", cast(Asset.savings_amount_toman, Numeric)),
+                     (Asset.kind == "car", cast(Asset.current_unit_price_toman, Numeric)),
                      else_=Asset.area_sqm * cast(Asset.current_unit_price_toman, Numeric))
         count, priced_count, total = self.db.execute(
             select(func.count(), func.count(value), func.coalesce(func.sum(value), 0))
@@ -89,9 +95,13 @@ class Assets:
 
     def history_holdings(self, user_id):
         rows = self.db.scalars(select(Asset).where(Asset.user_id == user_id).order_by(Asset.id)).all()
-        return [{"id": str(r.id), "kind": r.kind, "label": r.model if r.kind == "car" else r.title,
-                 "quantity": "1" if r.kind == "car" else str(r.area_sqm),
-                 "price": str(r.current_unit_price_toman) if r.current_unit_price_toman is not None else None} for r in rows]
+        holdings = []
+        for row in rows:
+            price = row.savings_amount_toman if row.kind == "savings" else row.current_unit_price_toman
+            holdings.append({"id": str(row.id), "kind": row.kind, "label": row.model if row.kind == "car" else row.title,
+                             "quantity": "1" if row.area_sqm is None else str(row.area_sqm),
+                             "price": str(price) if price is not None else None})
+        return holdings
 
     def begin_history(self, user_id):
         lock_history(self.db, "assets", user_id)

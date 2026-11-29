@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.5.0`.
+Current development version: `5.6.0`.
 
 ### Added
+
+- Add private savings entries in toman to the assets API, balances, and valuation history. Savings use their recorded amount and do not require a market rate. Apply migration `8ce04a6db913` before deployment.
 
 - Allow transaction creators and family owners to edit or delete income and expenses. Use entry versions to prevent stale changes and retain deleted records to prevent duplicate creation. Run migration `fe69d6a2c51b` before deploying.
 

@@ -5,7 +5,7 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.16.2`.
+Current development version: `1.17.0`.
 
 ### Fixed
 
@@ -15,6 +15,8 @@ Current development version: `1.16.2`.
 - Fit dashboard fund balances to one line, keeping the exact amount and currency.
 
 ### Added
+
+- Add a savings option to the personal assets form and include it in the assets balance and report. Requires backend 5.6.0.
 
 - Add editing and confirmed deletion of income and expenses from the Reports transaction list for transaction creators and family owners. Refresh the report after each change. Requires backend 5.5.0.
 
