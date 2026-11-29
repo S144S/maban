@@ -39,6 +39,11 @@ def detail(family_id: UUID, current: CurrentUser, service: Service, directory: D
     return {"family": family, "members": members}
 
 
+@router.post("/{family_id}/archive", status_code=204)
+def archive(family_id: UUID, current: CurrentUser, service: Service):
+    service.archive(family_id, current.id)
+
+
 @router.get("/{family_id}/invitations")
 def invitations(family_id: UUID, current: CurrentUser, service: Service):
     return {"invitations": service.invitations(family_id, current.id)}

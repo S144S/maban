@@ -88,6 +88,26 @@ def test_family_service_wallet_starts_with_registration_gift(client):
     assert client.post(wallet_url(client) + "/withdraw", json={"amount_toman": 1}).status_code == 404
 
 
+def test_payment_started_before_archiving_settles_to_original_wallet(client, app, gateway):
+    register(client)
+    family_id = family(client)
+    topup = charge(client)
+    assert topup.status_code == 201
+    authority = topup.json()["checkout_url"].rsplit("/", 1)[-1]
+    assert client.post(f"/api/families/{family_id}/archive").status_code == 204
+    replacement = family(client)
+    assert replacement != family_id
+
+    for _ in range(2):
+        callback = client.get(f"/api/wallet/callback?Authority={authority}&Status=OK", follow_redirects=False)
+        assert callback.status_code == 303
+        assert callback.headers["location"].endswith(f"/wallet?payment=confirmed&family={family_id}")
+    assert gateway.verifications == [(authority, 50000)]
+    assert client.get(wallet_url(client)).json()["balance_toman"] == 0
+    with app.state.sessions() as db:
+        assert db.get(Wallet, UUID(family_id)).balance_toman == 55000
+
+
 @pytest.mark.parametrize("amount", [-1, 0, 9999, 10000001, 10000.5, True, "50000"])
 def test_invalid_amounts_rejected(client, gateway, amount):
     register(client)

@@ -1,5 +1,25 @@
+.member-layout {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+}
+.member-scroll {
+  overflow-y: auto;
+  scroll-padding-block: 12px;
+}
+.member-scroll > [data-active-panel="true"] {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.member-scroll > [data-active-panel="true"] > :is(.dash-shell, .account-shell) {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
 /* A single capsule follows the selected item in the RTL navigation. */
-.dash-nav { position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); inset-inline: 0; width: min(calc(100% - 24px), 456px); margin-inline: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 32px; background: var(--card); padding: 8px; z-index: 20; isolation: isolate; }
+.dash-nav { position: relative; width: min(calc(100% - 24px), 456px); margin-inline: auto; margin-block: 8px max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 32px; background: var(--card); padding: 8px; isolation: isolate; }
 .dash-nav::before { content: ""; position: absolute; inset-inline-start: 8px; top: 8px; width: calc((100% - 16px) / 3); height: 32px; background: var(--primary); border-radius: 16px; clip-path: inset(0 calc((100% - 48px) / 2) round 16px); pointer-events: none; z-index: -1; transform: translateX(0); }
 .dash-nav[data-active="reports"]::before { transform: translateX(-200%); }
 .dash-nav[data-active="budgets"]::before { transform: translateX(-100%); }

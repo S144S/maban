@@ -28,6 +28,14 @@ def token_digest(token: str):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def find_member_family(db, family_id, user_id, *, include_archived=False):
+    query = select(Family).join(Membership).where(Family.id == family_id, Membership.user_id == user_id)
+    if not include_archived:
+        query = query.where(Family.archived_at.is_(None))
+    # Let work authorized for an active family finish before archiving it.
+    return db.scalar(query.with_for_update(read=not include_archived, of=Family))
+
+
 class Families:
     def __init__(self, db: Session, *,
                  on_member_joined: Callable[[Session, UUID, UUID], None] | None = None):
@@ -36,7 +44,7 @@ class Families:
 
     def create(self, user_id: UUID, name: str):
         lock(self.db, "member:" + str(user_id))
-        if self.db.scalar(select(Family.id).where(Family.owner_id == user_id)):
+        if self.db.scalar(select(Family.id).where(Family.owner_id == user_id, Family.archived_at.is_(None))):
             raise FamilyError("شما قبلاً خانواده ساختین؛ همون خانواده رو مدیریت کنین.", 409)
         self.check_membership_limit(user_id)
         family = Family(owner_id=user_id, name=name, created_at=now())
@@ -54,7 +62,8 @@ class Families:
 
     def check_membership_limit(self, user_id):
         count = self.db.scalar(
-            select(func.count()).select_from(Membership).where(Membership.user_id == user_id)
+            select(func.count()).select_from(Membership).join(Family)
+            .where(Membership.user_id == user_id, Family.archived_at.is_(None))
         )
         if count >= 20:
             raise FamilyError("به سقف عضویت در خانواده‌ها رسیدین.", 409)
@@ -71,25 +80,28 @@ class Families:
         rows = self.db.scalars(
             select(Family)
             .join(Membership)
-            .where(Membership.user_id == user_id)
+            .where(Membership.user_id == user_id, Family.archived_at.is_(None))
             .order_by(Family.created_at, Family.id)
         )
         return [self.summary(row) for row in rows]
 
-    def require_member(self, family_id, user_id):
-        family = self.db.get(Family, family_id)
-        member = self.db.scalar(
-            select(Membership).where(Membership.family_id == family_id, Membership.user_id == user_id)
-        )
-        if not family or not member:
+    def require_member(self, family_id, user_id, *, include_archived=False):
+        family = find_member_family(self.db, family_id, user_id, include_archived=include_archived)
+        if family is None:
             raise FamilyError("خانواده پیدا نشد یا بهش دسترسی ندارین.", 404)
         return family
 
-    def require_owner(self, family_id, user_id):
-        family = self.require_member(family_id, user_id)
+    def require_owner(self, family_id, user_id, *, include_archived=False):
+        family = self.require_member(family_id, user_id, include_archived=include_archived)
         if family.owner_id != user_id:
             raise FamilyError("بخش مدیریت فقط برای سازندهٔ خانواده است.", 403)
         return family
+
+    def archive(self, family_id, user_id):
+        lock(self.db, "family:" + str(family_id))
+        family = self.require_owner(family_id, user_id, include_archived=True)
+        if family.archived_at is None:
+            family.archived_at = now()
 
     def detail(self, family_id, user_id):
         family = self.require_member(family_id, user_id)
@@ -177,6 +189,8 @@ class Families:
             raise FamilyError("لینک دعوت معتبر نیست.", 404)
         lock(self.db, "family:" + str(invite.family_id))
         self.db.refresh(invite)
+        if self.db.get(Family, invite.family_id).archived_at is not None:
+            raise FamilyError("این خانواده بایگانی شده و لینک دعوت دیگه قابل استفاده نیست.", 410)
         if invite.revoked_at or invite.expires_at <= now():
             raise FamilyError("این دعوت لغو شده یا اعتبارش تموم شده؛ از سازنده لینک تازه بگیرین.", 410)
         return invite

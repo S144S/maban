@@ -4,9 +4,9 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from conftest import seed_legacy_family
 from sqlalchemy import text
 from test_users import register
-from test_wallets import family
 
 from app.wallets.models import Topup, Wallet
 from app.wallets.service import Wallets, settle_sms
@@ -20,7 +20,7 @@ def test_personal_money_requires_attribution_and_preserves_receipts_and_refunds(
     app.state.on_user_registered = None
     app.state.on_family_member_joined = None
     user = UUID(register(client)["id"])
-    target = UUID(family(client))
+    target = seed_legacy_family(app, user)
     credit, debit, pending = uuid4(), uuid4(), uuid4()
     authority = "A" + uuid4().hex + "000"
     now = datetime.now(UTC)

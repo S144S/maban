@@ -20,7 +20,7 @@ export function DashboardPage({ user, page, onNavigate }: { user: User; page: Pa
     <header className="dash-header"><a href="/" aria-label="مابان، صفحهٔ اصلی"><ReferenceArtwork variant="brand" /></a><AccountMenu /></header>
     <main id="dashboard-main" className="dash-main">
       {page === "home" && <Suspense fallback={<p role="status">در حال آماده‌سازی خانه…</p>}><HomeContent userId={user.id} onNavigate={onNavigate} /></Suspense>}
-      {page === "reports" && <Suspense fallback={<p role="status">در حال آماده‌سازی گزارش…</p>}><Reports key={user.id} /></Suspense>}
+      {page === "reports" && <Suspense fallback={<p role="status">در حال آماده‌سازی گزارش…</p>}><Reports key={user.id} userId={user.id} /></Suspense>}
       {page === "budgets" && <ManagementHub onNavigate={onNavigate} />}
       {page === "purchases" && <Suspense fallback={<p role="status">در حال آماده‌سازی لیست خرید…</p>}><Shopping onBack={() => onNavigate("budgets")} onFamilies={() => onNavigate("families")} /></Suspense>}
       {page === "finance" && <><div className="dash-welcome management-title-row"><h1 tabIndex={-1}>مالی</h1><ManagementBack onBack={() => onNavigate("budgets")} /></div><Management userId={user.id} /></>}

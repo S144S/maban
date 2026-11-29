@@ -72,13 +72,13 @@
 .report-ranking p { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
 .report-ranking p > span { margin-inline-start: auto; }
 .report-ledger-tabs { margin-bottom: 12px; }
-.report-ledger li { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; padding-block: 16px; }
+.report-ledger li { display: flex; align-items: flex-start; gap: 8px; padding-block: 16px; }
 .report-ledger li + li { border-top: 1px solid var(--border); }
 .report-ledger-icon { display: grid; place-items: center; width: 36px; height: 36px; background: var(--muted); border-radius: 12px; flex-shrink: 0; }
-.report-ledger li > div { flex: 1; min-width: 90px; }
+.report-ledger li > div { flex: 1; min-width: 0; }
 .report-ledger strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .report-ledger time, .report-ledger li > div p { display: block; font-size: 12px; line-height: 1.9; color: var(--muted-foreground); overflow-wrap: anywhere; }
-.report-entry-amount { display: grid; gap: 4px; font-size: 14px; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; }
+.report-entry-amount { display: grid; gap: 4px; font-size: 14px; font-weight: 600; max-width: 46%; text-align: end; overflow-wrap: anywhere; }
 .report-entry-amount small { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
 .report-pagination, .report-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .report-pagination { margin-top: 16px; font-size: 12px; }
@@ -87,6 +87,7 @@
 .report-empty { padding-block: 20px; }
 .report-footnote { font-size: 12px; line-height: 2; color: var(--muted-foreground); }
 @media (max-width: 359px) { .report-card, .report-overview { padding: 16px; } .report-net { padding: 12px; } .report-periods button { flex-basis: calc(50% - 6px); } }
+@media (max-width: 359px) { .report-ledger-icon { display: none; } }
 
 .report-chart-dates { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted-foreground); margin-top: 8px; }
 .report-chart-dates span { direction: rtl; }
@@ -114,3 +115,10 @@
 .wealth-note { font-size: 13px; line-height: 1.9; margin-top: 16px; color: var(--muted-foreground); }
 .wealth-chart path { fill: none; stroke: var(--primary); stroke-width: 2; }
 .wealth-chart circle { fill: var(--primary); }
+
+.report-transaction-menu { min-width: 156px; padding: 4px; border: 1px solid var(--border); border-radius: 16px; background: var(--popover); color: var(--popover-foreground); z-index: 30; }
+.report-transaction-menu-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border-radius: 12px; cursor: pointer; outline: none; }
+.report-transaction-menu-item[data-highlighted] { background: var(--accent); color: var(--accent-foreground); }
+.report-transaction-delete, .report-transaction-delete[data-highlighted] { color: var(--destructive); }
+.report-confirm-delete:not(:disabled) { background: var(--destructive); color: var(--destructive-foreground); }
+.report-confirm-delete:not(:disabled):is(:hover, :active) { background: var(--destructive-hover); }

@@ -12,7 +12,7 @@ type Wealth = {
   holdings_change_toman: string | null; price_change_percent: string | null;
   daily: Day[]; groups: { kind: string; total_toman: string; unpriced_count: number }[];
 };
-const names: Record<string, string> = { gold: "طلا", silver: "نقره", stock: "سهام", crypto: "رمزارز", currency: "ارز", bond: "اوراق", house: "خانه", land: "زمین", car: "خودرو" };
+const names: Record<string, string> = { gold: "طلا", silver: "نقره", stock: "سهام", crypto: "رمزارز", currency: "ارز", bond: "اوراق", house: "خانه", land: "زمین", car: "خودرو", savings: "پس‌انداز" };
 const tone = (value: string | null) => value === null || Number(value) === 0 ? "neutral" : Number(value) > 0 ? "positive" : "negative";
 const direction = (value: string | null) => value === null || Number(value) === 0 ? "-" : Number(value) > 0 ? "↑" : "↓";
 

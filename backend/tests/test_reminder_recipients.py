@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from conftest import seed_legacy_family
 from sqlalchemy import delete, select, update
 from test_families import accept, account, create, invite
 from test_reminder_sms import NOW, Sender, enabled
@@ -135,7 +136,7 @@ def test_insufficient_funds_never_overdraw_for_multiple_recipients(client, app):
 @pytest.mark.parametrize("app", ["d7c8412eab30"], indirect=True)
 def test_migration_preserves_queued_owner_delivery(client, app):
     owner = register(client)
-    family = create(client)
+    family = seed_legacy_family(app, owner["id"])
     # Seed the previous revision without querying the newer reminder model.
     from sqlalchemy import text
     reminder_id, attempt_id = uuid4(), uuid4()
@@ -143,7 +144,7 @@ def test_migration_preserves_queued_owner_delivery(client, app):
         db.execute(text("INSERT INTO reminders.entries "
             "(id,user_id,title,due_at,request_id,request_fingerprint,created_at,sms_family_id) "
             "VALUES (:id,:user,'legacy',:due,:request,'legacy',:due,:family)"),
-            {"id": reminder_id, "user": UUID(owner["id"]), "due": NOW, "request": uuid4(), "family": UUID(family)})
+            {"id": reminder_id, "user": UUID(owner["id"]), "due": NOW, "request": uuid4(), "family": family})
         db.execute(text("INSERT INTO reminders.sms_attempts "
             "(id,reminder_id,revision,due_at,attempted_at,status) VALUES (:id,:reminder,0,:due,:due,'accepted')"),
             {"id": attempt_id, "reminder": reminder_id, "due": NOW})

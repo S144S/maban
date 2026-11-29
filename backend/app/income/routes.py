@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
 
 from app.income.dependencies import Service
-from app.income.schemas import CreateIncome
+from app.income.schemas import CreateIncome, UpdateIncome
 from app.users.public import CurrentUser, Directory
 
 router = APIRouter(prefix="/api/families/{family_id}/income", tags=["income"])
@@ -38,3 +38,15 @@ def report(family_id: UUID, start: date, end: date, current: CurrentUser, servic
     if not 0 <= (end - start).days < 366 or start.year < 2000 or end.year > 2100:
         raise HTTPException(status_code=422, detail="بازهٔ گزارش باید بین ۱ تا ۳۶۶ روز باشه.")
     return service.report(family_id, current.id, start, end, offset)
+
+
+@router.put("/{entry_id}")
+def update_income(family_id: UUID, entry_id: UUID, data: UpdateIncome,
+                  current: CurrentUser, service: Service):
+    return {"entry": service.update(family_id, current.id, entry_id, data)}
+
+
+@router.delete("/{entry_id}", status_code=204)
+def delete_income(family_id: UUID, entry_id: UUID, current: CurrentUser, service: Service,
+                  version: Annotated[int, Query(ge=1, le=2147483647)]):
+    service.delete(family_id, current.id, entry_id, version)

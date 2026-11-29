@@ -5,7 +5,13 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
 
 from app.expenses.dependencies import Service
-from app.expenses.schemas import CreateCategory, CreateExpense, SetCategoryMonthlyLimit, UpdateCategory
+from app.expenses.schemas import (
+    CreateCategory,
+    CreateExpense,
+    SetCategoryMonthlyLimit,
+    UpdateCategory,
+    UpdateExpense,
+)
 from app.users.public import CurrentUser
 
 router = APIRouter(prefix="/api/families/{family_id}/expenses", tags=["expenses"])
@@ -59,3 +65,15 @@ def report(family_id: UUID, start: date, end: date, current: CurrentUser, servic
     if not 0 <= (end - start).days < 366 or start.year < 2000 or end.year > 2100:
         raise HTTPException(status_code=422, detail="بازهٔ گزارش باید بین ۱ تا ۳۶۶ روز باشه.")
     return service.report(family_id, current.id, start, end, offset)
+
+
+@router.put("/{entry_id}")
+def update_expense(family_id: UUID, entry_id: UUID, data: UpdateExpense,
+                  current: CurrentUser, service: Service):
+    return {"entry": service.update(family_id, current.id, entry_id, data)}
+
+
+@router.delete("/{entry_id}", status_code=204)
+def delete_expense(family_id: UUID, entry_id: UUID, current: CurrentUser, service: Service,
+                  version: Annotated[int, Query(ge=1, le=2147483647)]):
+    service.delete(family_id, current.id, entry_id, version)

@@ -1,4 +1,6 @@
+from datetime import datetime
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from test_families import account
 from test_users import register
@@ -88,3 +90,34 @@ def test_car_combined_model_without_brand(client):
     assert result.json()["entry"]["brand"] is None
     assert result.json()["entry"]["model"] == "پژو 206 SD"
     assert client.post("/api/assets", json=data).json() == result.json()
+
+
+def test_savings_are_private_and_use_the_recorded_amount(client, app):
+    register(client)
+    url = "/api/assets"
+    data = {"kind": "savings", "title": " پس‌انداز سفر ", "savings_amount_toman": 24000000,
+            "request_id": str(uuid4())}
+    for invalid in (0, True, "100", 1.5, 1000000000001):
+        assert client.post(url, json={**data, "savings_amount_toman": invalid}).status_code == 422
+    assert client.post(url, json={**data, "title": " "}).status_code == 422
+    result = client.post(url, json=data)
+    assert result.status_code == 201, result.text
+    assert client.post(url, json=data).json() == result.json()
+    assert client.post(url, json={**data, "savings_amount_toman": 1}).status_code == 409
+    entry = result.json()["entry"]
+    assert entry["title"] == "پس‌انداز سفر"
+    assert entry["savings_amount_toman"] == 24000000
+    assert client.get(url).json()["entries"] == [entry]
+    for endpoint in ("summary", "current-summary"):
+        summary = client.get(f"{url}/{endpoint}").json()
+        assert summary["total_toman"] == "24000000"
+        assert summary["unpriced_count"] == 0
+    assert client.get(f"{url}/rates").json()["entries"] == []
+    assert client.put(f"{url}/rates/{entry['id']}", json={"unit_price_toman": 100}).status_code == 409
+    today = datetime.now(ZoneInfo("Asia/Tehran")).date()
+    report = client.get(f"{url}/report?start={today}&end={today}").json()
+    assert report["total_toman"] == "24000000"
+    assert report["groups"] == [{"kind": "savings", "total_toman": "24000000", "unpriced_count": 0}]
+    with account(app, "09123456780")[0] as other:
+        assert other.get(url).json()["entries"] == []
+        assert other.get(f"{url}/current-summary").json()["total_toman"] == "0"

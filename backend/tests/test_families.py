@@ -3,7 +3,7 @@ from datetime import timedelta
 from uuid import UUID
 
 import pytest
-from conftest import HEADERS
+from conftest import HEADERS, seed_legacy_family
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from test_users import register
@@ -194,6 +194,74 @@ def test_members_can_manage_invitations_without_access_tiers(client, app):
     for access in ("view", "full", "admin"):
         assert client.post(f"/api/families/{family_id}/invitations",
                            json={"relationship": "friend", "access": access}).status_code == 422
+
+
+def test_owner_archives_family_without_removing_records(client, app):
+    from test_income import payload
+
+    from app.families.public import is_member
+    from app.income.models import IncomeEntry
+    from app.wallets.models import SignupGift, Wallet
+
+    owner = register(client)
+    family_id = create(client)
+    family = UUID(family_id)
+    owner_id = UUID(owner["id"])
+    path = f"/api/families/{family_id}"
+    assert TestClient(app, headers=HEADERS).post(path + "/archive").status_code == 401
+    assert client.post(path + "/income", json=payload(owner)).status_code == 201
+    invitation = invite(client, family_id)
+    pending = invite(client, family_id)
+
+    with account(app, "09123456780")[0] as member, account(app, "09123456781")[0] as stranger:
+        assert accept(member, invitation["token"]).status_code == 200
+        other_family = create(member)
+        assert member.post(path + "/archive").status_code == 403
+        assert stranger.post(path + "/archive").status_code == 404
+        assert client.post(path + "/archive").status_code == 204
+        with app.state.sessions() as db:
+            archived_at = db.get(Family, family).archived_at
+            assert archived_at is not None
+
+        assert client.post(path + "/archive").status_code == 204
+        assert client.get("/api/families").json()["families"] == []
+        assert [row["id"] for row in member.get("/api/families").json()["families"]] == [other_family]
+        for suffix in ("", "/invitations", "/income", "/wallet"):
+            assert client.get(path + suffix).status_code == 404
+            assert member.get(path + suffix).status_code == 404
+        assert client.post(path + "/income", json=payload(owner)).status_code == 404
+        assert stranger.post("/api/families/invitations/preview", json={"token": pending["token"]}).status_code == 410
+        assert accept(stranger, pending["token"]).status_code == 410
+        assert accept(member, invitation["token"]).status_code == 410
+
+        replacement = create(client)
+        assert replacement != family_id
+        assert client.get(f"/api/families/{replacement}/wallet").json()["balance_toman"] == 0
+        with app.state.sessions.begin() as db:
+            assert db.get(Family, family).archived_at == archived_at
+            assert db.scalar(select(IncomeEntry.family_id)) == family
+            assert db.get(Wallet, family).balance_toman == 10000
+            assert db.get(SignupGift, owner_id).family_id == family
+            assert db.scalar(select(Membership.id).where(Membership.family_id == family,
+                                                          Membership.user_id == owner_id))
+            assert not is_member(db, family, owner_id)
+
+
+@pytest.mark.parametrize("app", ["f2c710a9e631"], indirect=True)
+def test_archive_migration_preserves_existing_families(client, app):
+    from alembic import command
+    from alembic.config import Config
+
+    owner = register(client)
+    family = seed_legacy_family(app, owner["id"])
+    config = Config("alembic.ini")
+    command.upgrade(config, "head")
+    command.check(config)
+    assert client.get(f"/api/families/{family}").status_code == 200
+    assert client.post(f"/api/families/{family}/archive").status_code == 204
+    with pytest.raises(RuntimeError, match="Resolve archived families"):
+        command.downgrade(config, "f2c710a9e631")
+    assert client.get("/api/families").json()["families"] == []
 
 
 def test_access_migration_preserves_members_and_pending_invites(client, app):

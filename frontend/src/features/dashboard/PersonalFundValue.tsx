@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, errorMessage } from "@/lib/http";
 import { formatInvestmentValue } from "../investments/format";
+import { WalletBalanceAmount } from "./WalletBalanceAmount";
 
 type Summary = { total_toman: string; count: number; unpriced_count: number };
 
@@ -26,7 +27,7 @@ export function PersonalFundValue({ fund, revision, hidden }: { fund: "investmen
   const allUnpriced = summary.count > 0 && summary.count === summary.unpriced_count;
   const label = allUnpriced ? "نامشخص" : formatInvestmentValue(summary.total_toman);
   return <div aria-live="polite">
-    <p className={`wallet-balance-amount${!hidden && label.length > 13 ? " wallet-balance-amount-compact" : ""}`}><bdi>{hidden ? "••••••" : label}</bdi>{!allUnpriced && <small>تومان</small>}</p>
+    <WalletBalanceAmount label={hidden ? "••••••" : label} showCurrency={!allUnpriced} />
     {summary.unpriced_count > 0 && <p className="wallet-fund-note">{summary.unpriced_count.toLocaleString("fa-IR")} مورد بدون قیمت{allUnpriced ? "؛ برای محاسبهٔ ارزش، قیمت لازمه." : " در این مبلغ حساب نشده."}</p>}
   </div>;
 }
