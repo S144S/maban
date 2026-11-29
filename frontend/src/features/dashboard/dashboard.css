@@ -86,7 +86,8 @@
 .wallet-balance-heading h1 { min-width: 0; flex: 1; font-size: 13px; font-weight: 600; line-height: 1.9; overflow-wrap: anywhere; }
 .wallet-visibility { flex-shrink: 0; color: var(--muted-foreground); }
 .wallet-balance-amount { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 4px; min-width: 0; padding-block: 0; margin: 0; color: var(--foreground); }
-.wallet-balance-digits { min-width: 0; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; }
+.wallet-balance-digits { min-width: 0; white-space: nowrap; }
+.wallet-balance-digits[tabindex="0"] { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 .wallet-balance-digits bdi { display: inline-block; font-size: clamp(0.875rem, 12cqi, 1.875rem); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .wallet-balance-amount small { font-size: 11px; white-space: nowrap; flex-shrink: 0; color: var(--muted-foreground); }
 .wallet-balance-notice { font-size: 13px; color: var(--muted-foreground); }
