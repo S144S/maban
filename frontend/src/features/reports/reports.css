@@ -114,3 +114,13 @@
 .wealth-note { font-size: 13px; line-height: 1.9; margin-top: 16px; color: var(--muted-foreground); }
 .wealth-chart path { fill: none; stroke: var(--primary); stroke-width: 2; }
 .wealth-chart circle { fill: var(--primary); }
+
+.report-ledger li > .report-transaction-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.report-transaction-delete:not(:disabled) { color: var(--destructive); }
+.report-confirm-delete:not(:disabled) { background: var(--destructive); color: var(--destructive-foreground); }
+.report-confirm-delete:not(:disabled):is(:hover, :active) { background: var(--destructive-hover); }

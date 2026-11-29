@@ -5,7 +5,7 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.15.2`.
+Current development version: `1.16.0`.
 
 ### Fixed
 
@@ -13,6 +13,8 @@ Current development version: `1.15.2`.
 - Fit dashboard fund balances to one line, keeping the exact amount and currency.
 
 ### Added
+
+- Add editing and confirmed deletion of income and expenses from the Reports transaction list for transaction creators and family owners. Refresh the report after each change. Requires backend 5.5.0.
 
 - Add an owner-only family archive action with confirmation in My Families. After archiving, switch to another active family when available or show the empty state. Payment returns identify when the original wallet is unavailable. Requires backend 5.4.0.
 

@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.4.0`.
+Current development version: `5.5.0`.
 
 ### Added
+
+- Allow transaction creators and family owners to edit or delete income and expenses. Use entry versions to prevent stale changes and retain deleted records to prevent duplicate creation. Run migration `fe69d6a2c51b` before deploying.
 
 - Allow family owners to archive a family. Archiving removes it from active access for all members, disables invites and family-funded reminder SMS, and retains shared financial and wallet records. In-flight payments can still settle to their original wallet. Owners can create a new active family. Run migration `46bc921a8d70` before deploying.
 
