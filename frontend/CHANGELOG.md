@@ -5,7 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.17.0`.
+Current development version: `1.18.0`.
+
+### Added
+
+- Add a Smart Analysis dialog to family reports for selecting a Persian date range and reading the generated analysis.
 
 ## [1.17.0] - 2026-11-29
 

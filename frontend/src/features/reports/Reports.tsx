@@ -6,6 +6,7 @@ import { PersianDatePicker } from "@/components/ui/persian-date-picker";
 import { api, ApiError, errorMessage } from "@/lib/http";
 import { parseReminderDate, reminderDateFields } from "@/lib/persian-date";
 import type { Family } from "../families/api";
+import { SmartAnalysisDialog } from "./SmartAnalysisDialog";
 import { WealthReport } from "./WealthReport";
 import { CashflowChart } from "./CashflowChart";
 import { TransactionDialog } from "./TransactionDialog";
@@ -44,7 +45,7 @@ export function Reports({ userId }: { userId: string }) {
     setRange({ start, end }); setPreset("custom"); setCustom(false); setRangeError("");
   }
   return <div className="reports">
-    <div className="report-heading"><h1>گزارش</h1></div>
+    <div className="report-heading"><h1>گزارش</h1>{family && <SmartAnalysisDialog key={family.id} family={family} range={range} />}</div>
     <div className="report-sections" role="tablist" aria-label="نوع گزارش">
       {reportTabs.map((item, index) => <button key={item.id} ref={node => { tabRefs.current[index] = node; }} type="button" role="tab" id={`report-tab-${item.id}`} aria-selected={section === item.id} aria-controls={`report-panel-${item.id}`} tabIndex={section === item.id ? 0 : -1} onClick={() => setSection(item.id)} onKeyDown={event => {
         const next = event.key === "ArrowLeft" ? (index + 1) % reportTabs.length : event.key === "ArrowRight" ? (index + reportTabs.length - 1) % reportTabs.length : event.key === "Home" ? 0 : event.key === "End" ? reportTabs.length - 1 : null;

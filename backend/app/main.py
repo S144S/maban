@@ -5,11 +5,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.ai_engine.bootstrap import open_ai_engine
 from app.assets.bootstrap import install as install_assets
 from app.config import Settings
 from app.database import database
 from app.expenses.bootstrap import install as install_expenses
 from app.families.bootstrap import install as install_families
+from app.family_analysis.bootstrap import install as install_family_analysis
 from app.income.bootstrap import install as install_income
 from app.investments.bootstrap import install as install_investments
 from app.money_locations.bootstrap import install as install_locations
@@ -27,8 +29,12 @@ def create_app(settings: Settings | None = None):
 
     @asynccontextmanager
     async def lifespan(app):
-        yield
-        engine.dispose()
+        try:
+            async with open_ai_engine(settings) as ai_engine:
+                app.state.ai_engine = ai_engine
+                yield
+        finally:
+            engine.dispose()
 
     app = FastAPI(title="MaBan", version=version("maban-backend"), lifespan=lifespan)
     app.state.settings, app.state.engine, app.state.sessions = settings, engine, sessions
@@ -46,6 +52,7 @@ def create_app(settings: Settings | None = None):
     install_reminders(app)
     install_plants(app)
     install_shopping(app)
+    install_family_analysis(app)
 
     @app.middleware("http")
     async def security(request: Request, call_next):

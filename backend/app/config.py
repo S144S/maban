@@ -1,14 +1,16 @@
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.sms_parts import render_pattern
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="MABAN_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="MABAN_", env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
     environment: Literal["local", "develop", "test", "production"] = "production"
     database_url: str
     secret_key: str
@@ -28,6 +30,16 @@ class Settings(BaseSettings):
     minio_secret_key: str = Field(default="", repr=False)
     minio_bucket: str = Field(default="maban-plants", pattern=r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
     minio_secure: bool = True
+    ai_provider: Literal["disabled", "codex_lb", "openai_compatible"] = "disabled"
+    ai_timeout_seconds: float = Field(default=60, gt=0, le=300)
+    ai_max_response_bytes: int = Field(default=8 * 1024 * 1024, ge=1, le=64 * 1024 * 1024)
+    codex_lb_endpoint: str = ""
+    codex_lb_api_key: SecretStr = SecretStr("")
+    codex_lb_model: str = ""
+    openai_compatible_endpoint: str = ""
+    openai_compatible_api_key: SecretStr = SecretStr("")
+    openai_compatible_model: str = ""
+    openai_compatible_api: Literal["responses", "chat_completions"] = "responses"
 
     @model_validator(mode="after")
     def validate_production(self):
