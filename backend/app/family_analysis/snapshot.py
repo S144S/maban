@@ -2,13 +2,14 @@ import json
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+import jdatetime
+
 from app.expenses.public import analysis_budgets
 from app.expenses.public import analysis_entries as expenses
 from app.families.public import is_member
 from app.income.public import analysis_entries as income
 from app.money_locations.public import analysis_locations
 from app.plants.public import analysis_care, analysis_plants
-from app.shopping.public import analysis_items, analysis_lists
 from app.wallets.public import analysis_balance, analysis_ledger
 
 TEHRAN = ZoneInfo("Asia/Tehran")
@@ -40,8 +41,6 @@ def family_snapshot(sessions, family_id, user_id, start: date, end: date) -> str
             "family_prepaid_wallet_ledger": analysis_ledger(db, family_id, since, until, limit),
             "plants": analysis_plants(db, family_id, until, limit),
             "plant_care": analysis_care(db, family_id, since, until, limit),
-            "shopping_lists_created": analysis_lists(db, family_id, since, until, limit),
-            "shopping_items": analysis_items(db, family_id, since, until, limit),
         }
         wallet_balance = analysis_balance(db, family_id, until)
 
@@ -50,8 +49,10 @@ def family_snapshot(sessions, family_id, user_id, start: date, end: date) -> str
     total_income = sum(row["amount_toman"] for row in datasets["income"])
     total_expenses = sum(row["amount_toman"] for row in datasets["expenses"])
     payload = {
-        "start_inclusive": start.isoformat(),
-        "end_inclusive": end.isoformat(),
+        "selected_period_jalali": {
+            "start_inclusive": jdatetime.date.fromgregorian(date=start).isoformat(),
+            "end_inclusive": jdatetime.date.fromgregorian(date=end).isoformat(),
+        },
         "time_zone": TEHRAN.key,
         "income_total_toman": str(total_income),
         "expenses_total_toman": str(total_expenses),

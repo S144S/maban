@@ -5,13 +5,21 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.7.0`.
+Current development version: `5.7.1`.
 
 ### Added
 
-- Generate an on-demand family analysis for a selected period using shared income, expenses, budgets, accounts, prepaid wallet, plant, and shopping data.
+- Generate an on-demand family analysis for a selected period using shared income, expenses, budgets, accounts, prepaid wallet, and plant care data. Shopping lists and their items are excluded.
 
 - Add opt-in server-side text generation through Codex LB or an OpenAI-compatible Responses or Chat Completions endpoint. Switch providers at startup through configuration and verify the active provider with a CLI probe that sends a fixed synthetic Persian prompt.
+
+### Changed
+
+- Prioritize observed patterns and practical next steps over restating totals in family analyses. Use conversational Persian, playful headings, record-based humor, and relevant emoji while treating financial setbacks matter-of-factly.
+
+### Fixed
+
+- Supply the selected Jalali range explicitly and keep the range label in the app to avoid conflicting dates in the generated report.
 
 ## [5.6.0] - 2026-11-29
 

@@ -62,9 +62,11 @@ It requires no database connection and can incur provider charges. The internal
 lifespan state for backend callers. Family members can request a smart report with
 `POST /api/families/{family_id}/reports/smart-analysis` and an inclusive Tehran
 date range. The report uses shared records from the family, including cash flow,
-budgets, accounts, prepaid wallet, plants, care events and shopping. Personal
-assets, investments, reminders and account identifiers are excluded. Range and
-payload limits reject oversized reports without sending partial data.
+budgets, accounts, prepaid wallet, plants and care events. Shopping lists and
+items are excluded. Related purchases already recorded as expenses still count
+toward cash flow. Personal assets, investments, reminders and account identifiers
+are excluded. Range and payload limits reject oversized reports without sending
+partial data.
 
 Codex LB uses streamed Responses and requires a completed event. The compatible
 mode uses JSON responses. Requests use the selected provider exclusively. The

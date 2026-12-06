@@ -98,6 +98,7 @@ def test_analysis_collects_only_shared_family_records_for_the_range(client, app,
     assert response.json() == {"analysis": "خالص جریان پول مثبت بوده."}
     raw, instructions = engine.calls[0]
     snapshot = json.loads(raw)
+    assert snapshot["selected_period_jalali"] == {"start_inclusive": "1405-08-14", "end_inclusive": "1405-08-14"}
     assert (
         snapshot["income_total_toman"],
         snapshot["expenses_total_toman"],
@@ -109,10 +110,12 @@ def test_analysis_collects_only_shared_family_records_for_the_range(client, app,
     )
     assert [row["name"] for row in snapshot["plants"]] == ["پتوس"]
     assert [row["action"] for row in snapshot["plant_care"]] == ["watered"]
-    assert [row["name"] for row in snapshot["shopping_items"]] == ["شیر"]
+    assert "shopping_lists_created" not in snapshot and "shopping_items" not in snapshot
+    assert "خرید هفتگی" not in raw and "شیر" not in raw
     for private in (family, user["id"], other_family, "other-family-plant", str(plant_id)):
         assert private not in raw
     assert "دادهٔ غیرقابل اعتماد" in instructions
+    assert "هیچ تاریخ یا بازه‌ای در متن نیاور" in instructions
 
 
 def test_analysis_requires_auth_and_rejects_invalid_ranges_disabled_and_upstream_failure(client, app):

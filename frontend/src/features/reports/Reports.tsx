@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpLeft, ChartNoAxesCombined, Download, RefreshCw, SlidersHorizontal, Wallet, ChevronLeft, ChevronRight, Users, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownLeft, ArrowUpLeft, ChartNoAxesCombined, Download, RefreshCw, Sparkles, Wallet, ChevronLeft, ChevronRight, Users, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useActiveFamily } from "../families/ActiveFamily";
-import { PersianDatePicker } from "@/components/ui/persian-date-picker";
 import { api, ApiError, errorMessage } from "@/lib/http";
-import { parseReminderDate, reminderDateFields } from "@/lib/persian-date";
 import type { Family } from "../families/api";
-import { SmartAnalysisDialog } from "./SmartAnalysisDialog";
+import { SmartAnalysisPage } from "./SmartAnalysisPage";
+import { ReportRangeFilter, type ReportPeriod } from "./ReportRangeFilter";
 import { WealthReport } from "./WealthReport";
 import { CashflowChart } from "./CashflowChart";
 import { TransactionDialog } from "./TransactionDialog";
@@ -16,17 +15,17 @@ import "./reports.css";
 
 const reportTabs = [{ id: "cashflow", label: "دخل‌وخرج" }, { id: "investments", label: "سرمایه" }, { id: "assets", label: "دارایی" }] as const;
 
-export function Reports({ userId }: { userId: string }) {
+export function Reports({ userId, analysis, onOpenAnalysis, onBack }: {
+  userId: string; analysis: boolean; onOpenAnalysis: () => void; onBack: () => void;
+}) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [section, setSection] = useState<"cashflow" | "investments" | "assets">("cashflow");
   const [families, setFamilies] = useState<Family[] | null>(null);
   const { selected } = useActiveFamily();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [preset, setPreset] = useState("month");
-  const [range, setRange] = useState<Range>(() => presetRange("month"));
-  const [custom, setCustom] = useState(false);
-  const [rangeError, setRangeError] = useState("");
+  const [period, setPeriod] = useState<ReportPeriod>(() => ({ preset: "month", range: presetRange("month") }));
+  const { range } = period;
   useEffect(() => {
     const controller = new AbortController();
     setError("");
@@ -36,16 +35,13 @@ export function Reports({ userId }: { userId: string }) {
     return () => controller.abort();
   }, [retry]);
   const family = families?.find(f => f.id === selected) ?? families?.[0];
-  function applyCustom(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const start = parseReminderDate(String(fields.get("start")), "12:00")?.slice(0, 10);
-    const end = parseReminderDate(String(fields.get("end")), "12:00")?.slice(0, 10);
-    if (!start || !end || start > end || (Date.parse(end) - Date.parse(start)) / 86400000 >= 366) { setRangeError("تاریخ معتبر انتخاب کنین؛ بازه باید بین ۱ تا ۳۶۶ روز باشه."); return; }
-    setRange({ start, end }); setPreset("custom"); setCustom(false); setRangeError("");
-  }
+  if (analysis) return <SmartAnalysisPage family={family} loading={!families} error={error}
+    period={period} onPeriodChange={setPeriod} onRetry={() => setRetry(n => n + 1)} onBack={onBack} />;
+
   return <div className="reports">
-    <div className="report-heading"><h1>گزارش</h1>{family && <SmartAnalysisDialog key={family.id} family={family} range={range} />}</div>
+    <div className="report-heading"><h1>گزارش</h1>{family && <Button variant="outline" type="button" onClick={onOpenAnalysis}>
+      <Sparkles aria-hidden="true" />تحلیل هوشمند
+    </Button>}</div>
     <div className="report-sections" role="tablist" aria-label="نوع گزارش">
       {reportTabs.map((item, index) => <button key={item.id} ref={node => { tabRefs.current[index] = node; }} type="button" role="tab" id={`report-tab-${item.id}`} aria-selected={section === item.id} aria-controls={`report-panel-${item.id}`} tabIndex={section === item.id ? 0 : -1} onClick={() => setSection(item.id)} onKeyDown={event => {
         const next = event.key === "ArrowLeft" ? (index + 1) % reportTabs.length : event.key === "ArrowRight" ? (index + reportTabs.length - 1) % reportTabs.length : event.key === "Home" ? 0 : event.key === "End" ? reportTabs.length - 1 : null;
@@ -55,11 +51,7 @@ export function Reports({ userId }: { userId: string }) {
       }}>{item.label}</button>)}
     </div>
     <div role="tabpanel" id={`report-panel-${section}`} aria-labelledby={`report-tab-${section}`} tabIndex={0} className="report-panel">
-      <section className="report-filters" aria-label="فیلترهای گزارش">
-        <div className="report-periods" role="group" aria-label="بازهٔ گزارش">{[{ id: "week", label: "۷ روز اخیر" }, { id: "month", label: "این ماه" }, { id: "quarter", label: "۹۰ روز اخیر" }].map(p => <button key={p.id} aria-pressed={preset === p.id} onClick={() => { setPreset(p.id); setRange(presetRange(p.id)); setCustom(false); }}>{p.label}</button>)}<button aria-expanded={custom} aria-controls="report-custom-range" aria-pressed={preset === "custom"} onClick={() => setCustom(v => !v)}><SlidersHorizontal size={16} aria-hidden="true" />دلخواه</button></div>
-        {custom && <form id="report-custom-range" className="report-custom dash-form" onSubmit={applyCustom}><PersianDatePicker id="report-from" name="start" label="از تاریخ" inlineLabel required defaultValue={reminderDateFields(`${range.start}T12:00:00Z`).date} /><PersianDatePicker id="report-to" name="end" label="تا تاریخ" inlineLabel required defaultValue={reminderDateFields(`${range.end}T12:00:00Z`).date} />{rangeError && <p role="alert" className="dash-error">{rangeError}</p>}<Button type="submit">نمایش گزارش</Button></form>}
-        <p className="report-range">{dateLabel(range.start)} — {dateLabel(range.end)}</p>
-      </section>
+      <ReportRangeFilter period={period} onChange={setPeriod} />
       {section !== "cashflow" ? <WealthReport key={`${section}:${range.start}:${range.end}`} kind={section} range={range} /> : error ? <div className="report-state" role="alert"><p>{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !families ? <p className="report-state" role="status">در حال دریافت خانواده‌ها…</p> : !family ? <div className="report-state"><Users size={32} aria-hidden="true" /><h2>گزارش از اولین ثبت شروع می‌شه</h2><p>یه خانواده بسازین یا به خانواده‌تون بپیوندین تا دخل‌وخرج رو اینجا ببینین.</p><Button asChild><a href="/families">رفتن به خانواده</a></Button></div> : <ReportContent key={`${family.id}:${range.start}:${range.end}`} familyId={family.id} userId={userId} isOwner={family.owner_id === userId} range={range} />}
     </div>
   </div>;
