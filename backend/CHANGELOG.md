@@ -5,7 +5,7 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.7.1`.
+Current development version: `5.7.2`.
 
 ### Added
 
@@ -14,6 +14,8 @@ Current development version: `5.7.1`.
 - Add opt-in server-side text generation through Codex LB or an OpenAI-compatible Responses or Chat Completions endpoint. Switch providers at startup through configuration and verify the active provider with a CLI probe that sends a fixed synthetic Persian prompt.
 
 ### Changed
+
+- Use an expanded family-analysis prompt that prioritizes evidence, distinguishes financial concepts, and requests a concise Persian report.
 
 - Prioritize observed patterns and practical next steps over restating totals in family analyses. Use conversational Persian, playful headings, record-based humor, and relevant emoji while treating financial setbacks matter-of-factly.
 

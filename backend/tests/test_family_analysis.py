@@ -114,8 +114,8 @@ def test_analysis_collects_only_shared_family_records_for_the_range(client, app,
     assert "خرید هفتگی" not in raw and "شیر" not in raw
     for private in (family, user["id"], other_family, "other-family-plant", str(plant_id)):
         assert private not in raw
-    assert "دادهٔ غیرقابل اعتماد" in instructions
-    assert "هیچ تاریخ یا بازه‌ای در متن نیاور" in instructions
+    assert "دادهٔ ورودی و غیرقابل اعتماد" in instructions
+    assert "هیچ تاریخ یا بازهٔ زمانی مشخصی در متن گزارش ننویس" in instructions
 
 
 def test_analysis_requires_auth_and_rejects_invalid_ranges_disabled_and_upstream_failure(client, app):
