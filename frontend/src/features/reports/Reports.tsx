@@ -39,7 +39,7 @@ export function Reports({ userId, analysis, onOpenAnalysis, onBack }: {
     period={period} onPeriodChange={setPeriod} onRetry={() => setRetry(n => n + 1)} onBack={onBack} />;
 
   return <div className="reports">
-    <div className="report-heading"><h1>گزارش</h1>{family && <Button variant="outline" type="button" onClick={onOpenAnalysis}>
+    <div className="report-heading"><h1>گزارش</h1>{family && <Button variant="analysis" type="button" onClick={onOpenAnalysis}>
       <Sparkles aria-hidden="true" />تحلیل هوشمند
     </Button>}</div>
     <div className="report-sections" role="tablist" aria-label="نوع گزارش">

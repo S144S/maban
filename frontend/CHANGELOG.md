@@ -5,11 +5,15 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.18.1`.
+Current development version: `1.18.2`.
 
 ### Added
 
 - Add a dedicated Smart Analysis page to family reports with shared Persian date controls and a thinking robot squirrel while the analysis runs.
+
+### Changed
+
+- Highlight the Smart Analysis button in reports with a soft pink fill and a contrasting border.
 
 ## [1.17.0] - 2026-11-29
 
