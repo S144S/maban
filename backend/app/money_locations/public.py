@@ -3,8 +3,10 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends
+from sqlalchemy import select
 
 from app.money_locations.dependencies import Service
+from app.money_locations.models import MoneyLocation
 
 
 class LocationDirectory:
@@ -20,3 +22,10 @@ def directory(service: Service) -> LocationDirectory:
 
 
 Directory = Annotated[LocationDirectory, Depends(directory)]
+
+
+def analysis_locations(db, family_id, end, limit):
+    row = MoneyLocation
+    return db.execute(select(row.name, row.created_at).where(
+        row.family_id == family_id, row.deleted_at.is_(None), row.created_at < end,
+    ).order_by(row.name, row.id).limit(limit)).mappings().all()

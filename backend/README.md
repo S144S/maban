@@ -37,6 +37,43 @@ but the login screen does not advertise it. Home now shows the selected familyâ€
 real income/expense entry sheets. Management defines family money storage locations for income attribution. The transaction tab remains a labeled
 preview and do not affect the persisted balance. Run migrations before startup.
 
+## AI provider
+
+AI text generation is disabled by default. Configure the chosen provider in the
+API process environment or the untracked `backend/.env`, then restart the API.
+The provider, key, and model are selected server-side at startup.
+
+| `MABAN_AI_PROVIDER` | Settings |
+| --- | --- |
+| `disabled` | AI is off. |
+| `codex_lb` | `MABAN_CODEX_LB_ENDPOINT`, `MABAN_CODEX_LB_API_KEY`, `MABAN_CODEX_LB_MODEL`. Use the full HTTPS `/v1/responses` or `/backend-api/codex/responses` URL. |
+| `openai_compatible` | `MABAN_OPENAI_COMPATIBLE_ENDPOINT`, `MABAN_OPENAI_COMPATIBLE_API_KEY`, `MABAN_OPENAI_COMPATIBLE_MODEL`, `MABAN_OPENAI_COMPATIBLE_API`. Use `responses` (default) with a full `/responses` URL or `chat_completions` with a full `/chat/completions` URL. Use HTTPS. HTTP is allowed for loopback hosts in non-production environments. |
+
+Run the connection probe from `backend/` with the target environment settings:
+
+```sh
+uv run python -m app.ai_engine
+```
+
+The probe sends a fixed synthetic Persian prompt and prints the generated text.
+It exits with a nonzero status if the provider is disabled or the request fails.
+It requires no database connection and can incur provider charges. The internal
+`AiEngine.generate` contract is available through the configured FastAPI app's
+lifespan state for backend callers. Family members can request a smart report with
+`POST /api/families/{family_id}/reports/smart-analysis` and an inclusive Tehran
+date range. The report uses shared records from the family, including cash flow,
+budgets, accounts, prepaid wallet, plants and care events. Shopping lists and
+items are excluded. Related purchases already recorded as expenses still count
+toward cash flow. Personal assets, investments, reminders and account identifiers
+are excluded. Range and payload limits reject oversized reports without sending
+partial data.
+
+Codex LB uses streamed Responses and requires a completed event. The compatible
+mode uses JSON responses. Requests use the selected provider exclusively. The
+backend applies a wall-clock timeout and a bounded response size and surfaces
+sanitized errors. Responses requests send `store=false`. Retention depends on
+the provider's policy, including for Chat Completions.
+
 ## Administration
 
 Register and verify the intended administrator, then run the operator command:
