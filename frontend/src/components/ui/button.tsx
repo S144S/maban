@@ -12,6 +12,8 @@ const buttonVariants = cva(
           "bg-card text-primary-active hover:bg-accent active:bg-secondary",
         default:
           "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active",
+        analysis:
+          "border border-[color:var(--smart-analysis-border)] bg-[var(--smart-analysis)] text-[color:var(--smart-analysis-foreground)] hover:bg-[var(--smart-analysis-hover)] active:bg-[var(--smart-analysis-active)]",
         outline:
           "border border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground active:bg-secondary",
         ghost:

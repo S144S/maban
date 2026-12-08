@@ -2,12 +2,13 @@ export class ApiError extends Error {
   constructor(message: string, public status: number, public retryAfter = 0) { super(message); }
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+export async function api<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
   let response: Response;
+  const deadline = AbortSignal.timeout(options.timeoutMs ?? 15000);
   try {
     response = await fetch(`/api${path}`, {
       method: options.method ?? "GET", credentials: "same-origin",
-      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+      signal: options.signal ? AbortSignal.any([options.signal, deadline]) : deadline,
       headers: { "Content-Type": options.body instanceof Blob ? options.body.type : "application/json", "X-Maban-Request": "1" },
       body: options.body === undefined ? undefined : options.body instanceof Blob ? options.body : JSON.stringify(options.body),
     });

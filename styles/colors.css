@@ -32,6 +32,11 @@
   --muted-foreground: #55584D;
   --accent: #E5EDC9;
   --accent-foreground: #292E20;
+  --smart-analysis: var(--scene-rose);
+  --smart-analysis-hover: #EFCEDC;
+  --smart-analysis-active: #E7BDD0;
+  --smart-analysis-border: #915673;
+  --smart-analysis-foreground: var(--foreground);
   --border: #D9DBCF;
   --input: #74796A;
   --ring: var(--brand-teal);

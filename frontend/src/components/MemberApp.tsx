@@ -10,7 +10,7 @@ import { BottomNavigation, type Destination } from "./BottomNavigation";
 function currentDestination(): Destination {
   if (/^\/families\/?$/.test(window.location.pathname)) return "families";
   const page = new URLSearchParams(window.location.search).get("page");
-  return page === "transactions" ? "reports" : page === "reports" || page === "budgets" || page === "plants" || page === "finance" || page === "reminders" || page === "purchases" ? page : "home";
+  return page === "transactions" ? "reports" : page === "reports" || page === "smart-analysis" || page === "budgets" || page === "plants" || page === "finance" || page === "reminders" || page === "purchases" ? page : "home";
 }
 
 export function MemberApp({ user }: { user: User }) {
@@ -46,7 +46,7 @@ function MemberContent({ user }: { user: User }) {
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
-  useEffect(() => { document.title = active === "purchases" ? "خریدهای خونه | مابان" : active === "plants" ? "گلدون‌های ما | مابان" : active === "families" ? "خانواده | مابان" : active === "finance" ? "مالی | مابان" : active === "reminders" ? "یادآورها | مابان" : active === "budgets" ? "مدیریت | مابان" : active === "reports" ? "گزارش | مابان" : "داشبورد | مابان"; }, [active]);
+  useEffect(() => { document.title = active === "purchases" ? "خریدهای خونه | مابان" : active === "plants" ? "گلدون‌های ما | مابان" : active === "families" ? "خانواده | مابان" : active === "finance" ? "مالی | مابان" : active === "reminders" ? "یادآورها | مابان" : active === "budgets" ? "مدیریت | مابان" : active === "smart-analysis" ? "تحلیل هوشمند | مابان" : active === "reports" ? "گزارش | مابان" : "داشبورد | مابان"; }, [active]);
   return <div className="member-layout">
     <div className="member-scroll" ref={content}>
       <div hidden={active === "families"} data-active-panel={active !== "families"}>
