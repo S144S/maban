@@ -7,6 +7,8 @@ and independent Semantic Versioning.
 
 Current development version: `1.18.2`.
 
+## [1.18.2] - 2026-12-08
+
 ### Added
 
 - Add a dedicated Smart Analysis page to family reports with shared Persian date controls and a thinking robot squirrel while the analysis runs.

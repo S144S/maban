@@ -7,6 +7,8 @@ and independent Semantic Versioning.
 
 Current development version: `5.7.2`.
 
+## [5.7.2] - 2026-12-08
+
 ### Added
 
 - Generate an on-demand family analysis for a selected period using shared income, expenses, budgets, accounts, prepaid wallet, and plant care data. Shopping lists and their items are excluded.
