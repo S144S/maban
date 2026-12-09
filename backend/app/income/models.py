@@ -11,7 +11,10 @@ class IncomeEntry(Base):
     __tablename__ = "entries"
     __table_args__ = (
         CheckConstraint("amount_toman > 0 AND amount_toman <= 1000000000000", name="income_amount"),
-        CheckConstraint("source IN ('salary', 'subsidy', 'voucher', 'gift')", name="income_source"),
+        CheckConstraint(
+            "source IN ('salary', 'subsidy', 'voucher', 'gift', 'other', 'borrowing', 'loan')",
+            name="income_source",
+        ),
         UniqueConstraint("family_id", "request_id", name="income_request"),
         {"schema": "income"},
     )

@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.7.2`.
+Current development version: `5.8.0`.
 
 ### Added
+
+- Accept other, borrowing, and loan as family income sources and distinguish borrowed inflows in smart analysis.
 
 - Generate an on-demand family analysis for a selected period using shared income, expenses, budgets, accounts, prepaid wallet, and plant care data. Shopping lists and their items are excluded.
 

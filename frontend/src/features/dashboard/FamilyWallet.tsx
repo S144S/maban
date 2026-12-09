@@ -16,10 +16,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { api, ApiError, errorMessage } from "@/lib/http";
 import type { Family, Member } from "../families/api";
 import { parseAmount } from "./model";
+import { incomeSources } from "../income/sources";
 import { RecentTransactions } from "./RecentTransactions";
 import { recentTransactions, type IncomeEntry, type ExpenseEntry, type RecentTransaction } from "./recent-transactions";
 
-const sources = [{ value: "salary", label: "حقوق" }, { value: "subsidy", label: "یارانه" }, { value: "voucher", label: "کالابرگ" }, { value: "gift", label: "هدیه" }];
 type Wallet = { familyId: string; members: Member[]; balance: string; recent: RecentTransaction[] };
 const funds = [{ value: "general", label: "روزمره" }, { value: "investments", label: "سرمایه" }, { value: "assets", label: "دارایی" }] as const;
 type Fund = typeof funds[number]["value"];
@@ -138,7 +138,7 @@ export function FamilyWallet({ userId }: { userId: string }) {
         <DialogHeader><DialogTitle>{kind === "income" ? "ثبت دخل" : "ثبت خرج"}</DialogTitle><DialogDescription>برای خانوادهٔ {families.find(f => f.id === wallet?.familyId)?.name} ثبت می‌شه و اعضای خانواده می‌تونن ببیننش. همهٔ مبلغ‌ها به تومان هستن.</DialogDescription></DialogHeader>
         <form onSubmit={submit}><fieldset className="dash-form" disabled={busy}>
           <label htmlFor="wallet-amount">مبلغ (تومان)<MoneyInput id="wallet-amount" name="amount" inputMode="numeric" dir="ltr" required maxLength={24} /></label>
-          {kind === "income" ? <label htmlFor="wallet-source">منبع درآمد<Select id="wallet-source" name="source" defaultValue="salary" options={sources} disabled={busy} required /></label> : <>
+          {kind === "income" ? <label htmlFor="wallet-source">منبع درآمد<Select id="wallet-source" name="source" defaultValue="salary" options={incomeSources} disabled={busy} required /></label> : <>
             {wallet && <CategoryField key={wallet.familyId} familyId={wallet.familyId} disabled={busy} />}
           </>}
           <label htmlFor="wallet-member">{kind === "income" ? "از جانب" : "پرداخت‌کننده"}<Select id="wallet-member" name="member" defaultValue={userId} options={(wallet?.members ?? []).map(m => ({ value: m.user_id, label: m.name }))} disabled={busy} required /></label>

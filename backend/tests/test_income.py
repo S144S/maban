@@ -18,19 +18,22 @@ def test_income_sources_totals_and_idempotency(client):
     user = register(client)
     family = create(client)
     url = f"/api/families/{family}/income"
-    for source in ("salary", "subsidy", "voucher", "gift"):
+    sources = {"salary", "subsidy", "voucher", "gift", "other", "borrowing", "loan"}
+    for source in sorted(sources):
         data = payload(user, source=source, description="  درآمد خانواده  ")
         response = client.post(url, json=data)
         assert response.status_code == 201, response.text
         assert response.json()["entry"]["description"] == "درآمد خانواده"
+        assert response.json()["entry"]["source"] == source
         assert client.post(url, json=data).json() == response.json()
         assert client.post(url, json={**data, "amount_toman": 1}).status_code == 409
     result = client.get(url).json()
-    assert result["count"] == 4
-    assert result["total_toman"] == "60000000"
+    assert result["count"] == 7
+    assert result["total_toman"] == "105000000"
+    assert {e["source"] for e in result["entries"]} == sources
     assert result["currency"] == "IRT"
     assert all(e["from_member_name"] == "سعید" for e in result["entries"])
-    assert client.get(url + "?offset=4").json()["entries"] == []
+    assert client.get(url + "?offset=7").json()["entries"] == []
 
 
 def test_income_family_access_and_attribution(client, app):
@@ -67,7 +70,7 @@ def test_income_validation(client):
         {"amount_toman": 1.5},
         {"amount_toman": True},
         {"amount_toman": 1000000000001},
-        {"source": "other"},
+        {"source": "unknown"},
         {"description": "x" * 501},
         {"from_member_id": "invalid"},
     ):

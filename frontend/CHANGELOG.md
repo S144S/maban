@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.18.2`.
+Current development version: `1.19.0`.
 
 ### Added
+
+- Add other, borrowing, and loan to family income forms and display their labels in transaction lists and reports.
 
 - Add a dedicated Smart Analysis page to family reports with shared Persian date controls and a thinking robot squirrel while the analysis runs.
 

@@ -10,7 +10,8 @@ import { WealthReport } from "./WealthReport";
 import { CashflowChart } from "./CashflowChart";
 import { TransactionDialog } from "./TransactionDialog";
 import { TransactionActions } from "./TransactionActions";
-import { change, dateLabel, downloadDaily, labels, money, presetRange, share, type Entry, type Range, type Report } from "./model";
+import { incomeSourceLabels } from "../income/sources";
+import { change, dateLabel, downloadDaily, expenseLabels, money, presetRange, share, type Entry, type Range, type Report } from "./model";
 import "./reports.css";
 
 const reportTabs = [{ id: "cashflow", label: "دخل‌وخرج" }, { id: "investments", label: "سرمایه" }, { id: "assets", label: "دارایی" }] as const;
@@ -114,7 +115,7 @@ function ReportContent({ familyId, userId, isOwner, range }: { familyId: string;
       </div>
     </section>
     <section className="report-card" aria-labelledby="report-trend-title"><div className="report-section-head"><h2 id="report-trend-title">روند دخل و خرج</h2><ChartNoAxesCombined size={20} aria-hidden="true" /></div><CashflowChart income={income} expense={expense} /></section>
-    <div className="report-breakdowns"><Breakdown report={expense} title="پول‌ها کجا خرج شده؟" empty="در این بازه خرجی ثبت نشده." /><Breakdown report={income} title="دخل از کجا بوده؟" empty="در این بازه دخلی ثبت نشده." /></div>
+    <div className="report-breakdowns"><Breakdown report={expense} labels={expenseLabels} title="پول‌ها کجا خرج شده؟" empty="در این بازه خرجی ثبت نشده." /><Breakdown report={income} labels={incomeSourceLabels} title="دخل از کجا بوده؟" empty="در این بازه دخلی ثبت نشده." /></div>
     <details className="report-card report-transactions" aria-busy={refreshing}>
       <summary ref={transactionSummary}><h2>تراکنش‌ها</h2><ChevronDown size={20} aria-hidden="true" /></summary>
       <div className="report-transactions-body">
@@ -128,7 +129,7 @@ function ReportContent({ familyId, userId, isOwner, range }: { familyId: string;
           {ledger.entries.slice(0, TRANSACTIONS_PAGE_SIZE).map(row => {
             const category = row.category_name ?? row.title;
             const name = kind === "income"
-              ? labels[row.source ?? ""] ?? row.source
+              ? incomeSourceLabels[row.source ?? ""] ?? row.source
               : row.title && row.title !== "خرج" ? row.title : category;
             const date = row.occurred_at ?? row.created_at;
             const editable = row.version !== undefined && (isOwner || row.created_by === userId);
@@ -166,7 +167,7 @@ function ReportContent({ familyId, userId, isOwner, range }: { familyId: string;
   </>;
 }
 
-function Breakdown({ report, title, empty }: { report: Report; title: string; empty: string }) {
+function Breakdown({ report, labels, title, empty }: { report: Report; labels: Record<string, string>; title: string; empty: string }) {
   const [expanded, setExpanded] = useState(false);
   const groups = expanded ? report.groups : report.groups.slice(0, 5);
   return <section className="report-card"><div className="report-section-head"><h2>{title}</h2><span>{report.groups.length.toLocaleString("fa-IR")} دسته</span></div>{groups.length === 0 ? <p className="report-empty">{empty}</p> : <ul className="report-ranking">{groups.map((group, i) => {

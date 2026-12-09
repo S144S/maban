@@ -4,13 +4,27 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 
-const source = readFileSync(new URL("../src/features/dashboard/recent-transactions.ts", import.meta.url), "utf8");
-const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-const context = { exports: {} };
-runInNewContext(code, context);
-const { recentTransactions } = context.exports;
+function loadModule(path, require) {
+  const source = readFileSync(new URL(path, import.meta.url), "utf8");
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  const context = { exports: {}, require };
+  runInNewContext(code, context);
+  return context.exports;
+}
+
+const { recentTransactions } = loadModule("../src/features/dashboard/recent-transactions.ts", (path) => {
+  assert.equal(path, "../income/sources");
+  return loadModule("../src/features/income/sources.ts");
+});
 const income = (id, created_at) => ({ id, created_at, source: "salary", amount_toman: "1000000000000" });
 const expense = (id, created_at) => ({ id, created_at, category_name: "خرید خونه", title: "خرج", amount_toman: 100 });
+
+test("recent transactions show the labels of the new income sources", () => {
+  for (const [source, label] of Object.entries({ other: "سایر", borrowing: "قرض", loan: "وام" })) {
+    const [row] = recentTransactions([{ ...income("id", "2030-01-01T12:00:00Z"), source }], []);
+    assert.equal(row.label, label);
+  }
+});
 
 test("last three transactions combine income and expenses by actual time across timezones", () => {
   const incomes = [{ ...income("a", "2030-01-01T12:00:00Z"), description: "حقوق این ماه" }, income("b", "2030-01-01T10:00:00Z")];
