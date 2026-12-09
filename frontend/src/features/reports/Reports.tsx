@@ -16,8 +16,8 @@ import "./reports.css";
 
 const reportTabs = [{ id: "cashflow", label: "دخل‌وخرج" }, { id: "investments", label: "سرمایه" }, { id: "assets", label: "دارایی" }] as const;
 
-export function Reports({ userId, managedFamilyId, analysis, onOpenAnalysis, onBack }: {
-  userId: string; managedFamilyId: string | null; analysis: boolean; onOpenAnalysis: () => void; onBack: () => void;
+export function Reports({ userId, managedFamilyId, portfolioLoading, analysis, onOpenAnalysis, onBack }: {
+  userId: string; managedFamilyId: string | null; portfolioLoading: boolean; analysis: boolean; onOpenAnalysis: () => void; onBack: () => void;
 }) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [section, setSection] = useState<"cashflow" | "investments" | "assets">("cashflow");
@@ -53,7 +53,7 @@ export function Reports({ userId, managedFamilyId, analysis, onOpenAnalysis, onB
     </div>
     <div role="tabpanel" id={`report-panel-${section}`} aria-labelledby={`report-tab-${section}`} tabIndex={0} className="report-panel">
       <ReportRangeFilter period={period} onChange={setPeriod} />
-      {section !== "cashflow" ? <WealthReport key={`${section}:${range.start}:${range.end}`} kind={section} range={range} /> : error ? <div className="report-state" role="alert"><p>{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !families ? <p className="report-state" role="status">در حال دریافت خانواده‌ها…</p> : !family ? <div className="report-state"><Users size={32} aria-hidden="true" /><h2>گزارش از اولین ثبت شروع می‌شه</h2><p>یه خانواده بسازین یا به خانواده‌تون بپیوندین تا دخل‌وخرج رو اینجا ببینین.</p><Button asChild><a href="/families">رفتن به خانواده</a></Button></div> : <ReportContent key={`${family.id}:${range.start}:${range.end}`} familyId={family.id} userId={userId} canManage={family.id === managedFamilyId} range={range} />}
+      {section !== "cashflow" ? (portfolioLoading ? <p className="report-state" role="status">در حال بررسی صندوق…</p> : managedFamilyId ? <WealthReport key={`${managedFamilyId}:${section}:${range.start}:${range.end}`} kind={section} range={range} familyId={managedFamilyId} /> : <p className="report-state">گزارش سرمایه و دارایی برای سازنده و همسر خانواده در دسترسه.</p>) : error ? <div className="report-state" role="alert"><p>{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !families ? <p className="report-state" role="status">در حال دریافت خانواده‌ها…</p> : !family ? <div className="report-state"><Users size={32} aria-hidden="true" /><h2>گزارش از اولین ثبت شروع می‌شه</h2><p>یه خانواده بسازین یا به خانواده‌تون بپیوندین تا دخل‌وخرج رو اینجا ببینین.</p><Button asChild><a href="/families">رفتن به خانواده</a></Button></div> : <ReportContent key={`${family.id}:${range.start}:${range.end}`} familyId={family.id} userId={userId} canManage={family.id === managedFamilyId} range={range} />}
     </div>
   </div>;
 }

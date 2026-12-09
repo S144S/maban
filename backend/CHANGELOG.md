@@ -5,9 +5,12 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `6.0.0`.
+Current development version: `7.0.0`.
 
 ### Added
+
+- Add family-owned investments, assets, savings, valuation reports, and rates for the family creator and spouse.
+- **Breaking:** Investment and asset endpoints require a family ID. Before starting the updated backend, stop older application processes and apply the migration. Existing holdings move to the earliest family membership of the account that recorded them. Holdings from accounts with no family are assigned on first joining or creating one. Family valuation history starts at transfer. For matching investment rates, the newest recorded rate becomes the family rate.
 
 - Accept other, borrowing, and loan as family income sources and distinguish borrowed inflows in smart analysis.
 

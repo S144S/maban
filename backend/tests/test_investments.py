@@ -1,17 +1,16 @@
 from uuid import uuid4
 
-from test_families import account
-from test_users import register
+from test_family_portfolios import portfolio_account, register_portfolio
 
 
 def payload(**overrides):
     return {"kind": "gold", "grams": "2.125", "request_id": str(uuid4()), **overrides}
 
 
-def test_personal_investments_and_retries(client, app):
+def test_family_investments_and_retries(client, app):
     assert client.get("/api/investments").status_code == 401
     assert client.post("/api/investments", json=payload()).status_code == 401
-    register(client)
+    register_portfolio(client)
     data = payload(description="  طلای من  ")
     result = client.post("/api/investments", json=data)
     assert result.status_code == 201, result.text
@@ -22,18 +21,18 @@ def test_personal_investments_and_retries(client, app):
     assert client.post("/api/investments", json=data).json() == result.json()
     assert client.post("/api/investments", json={**data, "grams": "3"}).status_code == 409
     assert client.get("/api/investments").json()["count"] == 1
-    other, _ = account(app, "09123456780")
+    other, _ = portfolio_account(app, "09123456780")
     with other:
         assert other.get("/api/investments").json()["entries"] == []
         assert other.post("/api/investments", json=data).status_code == 201
-    assert client.get("/api/investments?offset=1").json()["entries"] == []
-    assert client.get("/api/investments?offset=-1").status_code == 422
+    assert client.get("/api/investments", params={"offset": 1}).json()["entries"] == []
+    assert client.get("/api/investments", params={"offset": -1}).status_code == 422
     assert client.post("/api/investments", json=payload(unit_price_toman=2000000, total_price_toman=4250000)).status_code == 201
     assert client.get("/api/investments").json()["entries"][0]["total_price_toman"] == 4250000
 
 
 def test_investment_validation(client):
-    register(client)
+    register_portfolio(client)
     for overrides in (
         {"grams": "0"}, {"grams": "-1"}, {"grams": "0.0001"}, {"grams": "1000001"},
         {"grams": "NaN"}, {"grams": "Infinity"}, {"grams": True}, {"kind": "unsupported"},
@@ -54,7 +53,7 @@ def test_investment_schema_ownership():
 
 
 def test_stock_creation_validation_and_exact_totals(client, app):
-    register(client)
+    register_portfolio(client)
     url = "/api/investments"
     data = {"kind": "stock", "symbol": "  فولاد  ", "shares": 100, "request_id": str(uuid4())}
     result = client.post(url, json=data)
@@ -74,7 +73,7 @@ def test_stock_creation_validation_and_exact_totals(client, app):
                     {"total_price_toman": 100}, {"grams": "1"}, {"unit_price_toman": 0}):
         assert client.post(url, json={**data, **changes, "request_id": str(uuid4())}).status_code == 422
     assert client.post(url, json=payload(symbol="فولاد", shares=1)).status_code == 422
-    other, _ = account(app, "09123456780")
+    other, _ = portfolio_account(app, "09123456780")
     with other:
         assert other.get(url).json()["entries"] == []
     entries = client.get(url).json()["entries"]
@@ -85,7 +84,7 @@ def test_stock_creation_validation_and_exact_totals(client, app):
 def test_additional_investment_types(client, app):
     from decimal import Decimal
 
-    register(client)
+    register_portfolio(client)
     url = "/api/investments"
     cases = [
         ({"kind": "silver", "grams": "2.125"}, "21250"),
@@ -108,7 +107,7 @@ def test_additional_investment_types(client, app):
         assert no_price.status_code == 201
         assert no_price.json()["entry"]["calculated_total_toman"] is None
     assert client.get(url).json()["count"] == 8
-    other, _ = account(app, "09123456780")
+    other, _ = portfolio_account(app, "09123456780")
     with other:
         assert other.get(url).json()["entries"] == []
     for kind, values in [("crypto", ["0", "NaN", "Infinity", "0.0000000000000000001", "1000000001"]),

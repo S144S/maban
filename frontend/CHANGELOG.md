@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.20.0`.
+Current development version: `1.21.0`.
 
 ### Added
+
+- Show family-owned investments, assets, and savings to the creator and spouse. New registrations, balances, reports, and rates use the selected family.
 
 - Add other, borrowing, and loan to family income forms and display their labels in transaction lists and reports.
 

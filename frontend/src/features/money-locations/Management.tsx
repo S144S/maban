@@ -91,7 +91,7 @@ export function Management({ familyId, userId }: { familyId: string; userId: str
           <ChevronDown size={20} aria-hidden="true" />
         </button></h2>
         <div id="rates-panel" hidden={section !== "rates"} role="region" aria-labelledby="rates-toggle">
-          {section === "rates" && <Suspense fallback={<p className="management-body" role="status">در حال آماده‌سازی نرخ‌نامه…</p>}><InvestmentRates key={userId} /></Suspense>}
+          {section === "rates" && <Suspense fallback={<p className="management-body" role="status">در حال آماده‌سازی نرخ‌نامه…</p>}><InvestmentRates key={userId} familyId={familyId} /></Suspense>}
         </div>
       </div>
 

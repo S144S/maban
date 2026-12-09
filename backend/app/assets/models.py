@@ -31,6 +31,7 @@ class Asset(Base):
     )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(index=True)
+    family_id: Mapped[UUID | None] = mapped_column(index=True)
     kind: Mapped[str] = mapped_column(String(16))
     title: Mapped[str | None] = mapped_column(String(80))
     location: Mapped[str | None] = mapped_column(String(200))
@@ -52,8 +53,12 @@ class Asset(Base):
 
 class AssetSnapshot(Base):
     __tablename__ = "valuation_history"
-    __table_args__ = ({"schema": "assets"},)
+    __table_args__ = (
+        CheckConstraint("(user_id IS NULL) <> (family_id IS NULL)", name="valuation_scope"),
+        {"schema": "assets"},
+    )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    user_id: Mapped[UUID] = mapped_column(index=True)
+    user_id: Mapped[UUID | None] = mapped_column(index=True)
+    family_id: Mapped[UUID | None] = mapped_column(index=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     holdings: Mapped[list] = mapped_column(JSONB)

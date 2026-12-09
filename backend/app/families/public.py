@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import Depends
 
 from app.families.dependencies import Service
-from app.families.service import find_member_family
+from app.families.service import Families, find_member_family
 
 
 class FamilyAccess:
@@ -33,3 +33,8 @@ Access = Annotated[FamilyAccess, Depends(access)]
 def is_member(db, family_id: UUID, user_id: UUID) -> bool:
     """Check active membership in the caller transaction."""
     return find_member_family(db, family_id, user_id) is not None
+
+
+def require_family_manager(db, family_id: UUID, user_id: UUID) -> None:
+    """Authorize a management action within the caller's transaction."""
+    Families(db).require_manager(family_id, user_id)

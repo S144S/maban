@@ -3,7 +3,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PersianDatePicker } from "@/components/ui/persian-date-picker";
 import { parseReminderDate, reminderDateFields } from "@/lib/persian-date";
 import { CategoryField } from "../expenses/CategoryField";
-import { PersonalFundValue } from "./PersonalFundValue";
+import { FamilyFundValue } from "./FamilyFundValue";
 import { WalletBalanceAmount } from "./WalletBalanceAmount";
 import { AssetDialog } from "../assets/AssetDialog";
 import { InvestmentDialog } from "../investments/InvestmentDialog";
@@ -29,7 +29,7 @@ function report(error: unknown) {
   return errorMessage(error);
 }
 
-export function FamilyWallet({ userId }: { userId: string }) {
+export function FamilyWallet({ userId, managedFamilyId, portfolioLoading }: { userId: string; managedFamilyId: string | null; portfolioLoading: boolean }) {
   const [fund, setFund] = useState<Fund>("general");
   const [families, setFamilies] = useState<Family[]>([]);
   const { selected } = useActiveFamily();
@@ -104,7 +104,7 @@ export function FamilyWallet({ userId }: { userId: string }) {
     finally { pending.current = false; setBusy(false); }
   }
 
-  function personalSaved(message: string) {
+  function portfolioSaved(message: string) {
     setNotice(message);
     if (message) setRevision(n => n + 1);
   }
@@ -121,7 +121,7 @@ export function FamilyWallet({ userId }: { userId: string }) {
       {loading ? <p role="status">در حال دریافت موجودی…</p> : error ? <div role="alert"><p className="dash-error">{error}</p><Button variant="ghost" onClick={() => setRevision(n => n + 1)}>تلاش دوباره</Button></div> : wallet ? <>
         <WalletBalanceAmount label={hidden ? "••••••" : balanceLabel} />
       </> : <p>برای ثبت دخل‌وخرج، اول از <a href="/families" className="underline">صفحهٔ خانواده</a> یه خانواده بسازین یا عضو خانواده بشین.</p>}
-      </> : <PersonalFundValue key={fund} fund={fund} revision={revision} hidden={hidden} />}
+      </> : portfolioLoading ? <p role="status">در حال بررسی صندوق…</p> : managedFamilyId ? <FamilyFundValue key={`${fund}:${managedFamilyId}`} fund={fund} familyId={managedFamilyId} revision={revision} hidden={hidden} /> : <p>صندوق سرمایه و دارایی برای سازنده و همسر خانواده در دسترسه.</p>}
         </div>
         <Button variant="ghost" size="icon" className="wallet-visibility" aria-label={hidden ? "نمایش مبلغ" : "پنهان کردن مبلغ"} aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? <EyeOff /> : <Eye />}</Button>
       </div>
@@ -131,8 +131,10 @@ export function FamilyWallet({ userId }: { userId: string }) {
       <div className="dash-home-actions">
         <DialogTrigger asChild><Button className="home-action home-action-income" size="lg" variant="outline" disabled={!canWrite || loading || busy} onClick={() => prepare("income")}><HandCoins aria-hidden="true" /><span>دخل</span></Button></DialogTrigger>
         <DialogTrigger asChild><Button className="home-action home-action-expense" size="lg" variant="outline" disabled={!canWrite || loading || busy} onClick={() => prepare("expenses")}><CreditCard aria-hidden="true" /><span>خرج</span></Button></DialogTrigger>
-        <InvestmentDialog onSaved={personalSaved} />
-        <AssetDialog onSaved={personalSaved} />
+        {managedFamilyId && <>
+          <InvestmentDialog key={`investments:${managedFamilyId}`} familyId={managedFamilyId} onSaved={portfolioSaved} />
+          <AssetDialog key={`assets:${managedFamilyId}`} familyId={managedFamilyId} onSaved={portfolioSaved} />
+        </>}
       </div>
       <DialogContent dir="rtl" showCloseButton={!busy} onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}>
         <DialogHeader><DialogTitle>{kind === "income" ? "ثبت دخل" : "ثبت خرج"}</DialogTitle><DialogDescription>برای خانوادهٔ {families.find(f => f.id === wallet?.familyId)?.name} ثبت می‌شه و اعضای خانواده می‌تونن ببیننش. همهٔ مبلغ‌ها به تومان هستن.</DialogDescription></DialogHeader>

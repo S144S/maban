@@ -2,14 +2,13 @@ from decimal import Decimal
 from uuid import uuid4
 
 from test_assets import car_data, property_data
-from test_families import account
-from test_users import register
+from test_family_portfolios import portfolio_account, register_portfolio
 
 
-def test_asset_rates_are_private_exact_and_preserve_purchase_prices(client, app):
+def test_asset_rates_are_family_scoped_and_preserve_purchase_prices(client, app):
     assert client.get("/api/assets/rates").status_code == 401
     assert client.put(f"/api/assets/rates/{uuid4()}", json={"unit_price_toman": 100}).status_code == 401
-    register(client)
+    register_portfolio(client)
     assert client.get("/api/assets/rates").json() == {"entries": []}
     ids = []
     inputs = [property_data(purchase_price_toman=500),
@@ -31,7 +30,7 @@ def test_asset_rates_are_private_exact_and_preserve_purchase_prices(client, app)
         assert client.post("/api/assets", json=data).json()["entry"]["id"] == asset_id
     for value in [0, -1, True, 1.5, 1000000000001]:
         assert client.put(f"/api/assets/rates/{ids[0]}", json={"unit_price_toman": value}).status_code == 422
-    other, _ = account(app, "09123456780")
+    other, _ = portfolio_account(app, "09123456780")
     with other:
         assert other.get("/api/assets/rates").json()["entries"] == []
         assert other.put(f"/api/assets/rates/{ids[0]}", json={"unit_price_toman": None}).status_code == 409

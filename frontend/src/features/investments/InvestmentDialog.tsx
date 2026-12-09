@@ -1,3 +1,4 @@
+import { portfolioPath } from "../portfolio/api";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useRef, useState, type FormEvent } from "react";
 import { TrendingUp } from "lucide-react";
@@ -37,7 +38,10 @@ function parsePurchasePrice(value: string) {
   return parseAmount(grouped ? value.replace(/\./g, "") : value);
 }
 
-export function InvestmentDialog({ onSaved }: { onSaved: (message: string) => void }) {
+export function InvestmentDialog({ familyId, onSaved }: {
+  familyId: string;
+  onSaved: (message: string) => void;
+}) {
   const [kind, setKind] = useState<Kind>("gold");
   const config = kinds[kind];
   const [open, setOpen] = useState(false);
@@ -60,12 +64,12 @@ export function InvestmentDialog({ onSaved }: { onSaved: (message: string) => vo
     const totalPrice = total ? parsePurchasePrice(total) : null;
     if ((unit && unitPrice === null) || (total && totalPrice === null)) { setError("قیمت رو به تومان، بدون اعشار و بین ۱ تا ۱٬۰۰۰٬۰۰۰٬۰۰۰٬۰۰۰ وارد کنین یا خالی بذارین."); return; }
     const payload = { kind, ...(kind === "gold" ? { grams: quantity, total_price_toman: totalPrice } : kind === "silver" ? { grams: quantity } : kind === "stock" ? { symbol, shares: Number(quantity) } : { symbol, quantity: kind === "bond" ? Number(quantity) : quantity }), unit_price_toman: unitPrice, description: String(fields.get("description") ?? "").trim() || null };
-    const fingerprint = JSON.stringify(payload);
+    const fingerprint = JSON.stringify({ payload, familyId });
     if (request.current.fingerprint !== fingerprint) request.current = { fingerprint, id: crypto.randomUUID() };
     pending.current = true; setBusy(true); setError("");
     try {
-      await api("/investments", { method: "POST", body: { ...payload, request_id: request.current.id } });
-      setOpen(false); onSaved("سرمایه‌گذاری به صندوق سرمایهٔ شما اضافه شد.");
+      await api(portfolioPath("/investments", familyId), { method: "POST", body: { ...payload, request_id: request.current.id } });
+      setOpen(false); onSaved("سرمایه‌گذاری ثبت شد.");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) window.location.replace("/login");
       setError(errorMessage(err));
@@ -78,7 +82,7 @@ export function InvestmentDialog({ onSaved }: { onSaved: (message: string) => vo
   }}>
     <DialogTrigger asChild><Button className="home-action home-action-investment" size="lg" variant="outline"><TrendingUp aria-hidden="true" /><span>سرمایه‌گذاری</span></Button></DialogTrigger>
     <DialogContent dir="rtl" showCloseButton={!busy} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onInteractOutside={event => { if (busy) event.preventDefault(); }}>
-      <DialogHeader><DialogTitle>صندوق سرمایه</DialogTitle><DialogDescription>برای خودتون ثبت می‌شه و موجودی خانواده رو تغییر نمی‌ده.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>صندوق سرمایه</DialogTitle><DialogDescription>سازنده و همسر در این خانواده این ثبت رو می‌بینن.</DialogDescription></DialogHeader>
       <form onSubmit={submit}><fieldset className="dash-form" disabled={busy} aria-describedby={error ? "investment-error" : undefined}>
         <label htmlFor="investment-kind">نوع سرمایه‌گذاری<Select id="investment-kind" value={kind} disabled={busy} onValueChange={value => { setKind(value as Kind); setError(""); }} options={Object.entries(kinds).map(([value, item]) => ({ value, label: item.label }))} /></label>
         <div key={kind} className="dash-form">
