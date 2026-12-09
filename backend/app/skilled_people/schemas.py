@@ -2,7 +2,7 @@ import re
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import UUID4, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 LOCAL_DIGITS = "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩"
 ASCII_DIGITS = "01234567890123456789"
@@ -33,3 +33,8 @@ class CreateContact(ContactFields):
 
 class UpdateContact(ContactFields):
     version: Annotated[int, Field(strict=True, ge=1, le=2147483647)]
+
+
+class SharedContactToken(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: UUID4

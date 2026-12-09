@@ -12,6 +12,7 @@ class Contact(Base):
     __tablename__ = "contacts"
     __table_args__ = (
         UniqueConstraint("family_id", "request_id", name="skilled_contact_request"),
+        UniqueConstraint("share_token", name="skilled_contact_share_token"),
         {"schema": SCHEMA},
     )
 
@@ -23,3 +24,4 @@ class Contact(Base):
     phone: Mapped[str] = mapped_column(String(16))
     note: Mapped[str | None] = mapped_column(String(500))
     version: Mapped[int] = mapped_column(Integer, server_default="1")
+    share_token: Mapped[UUID | None] = mapped_column()

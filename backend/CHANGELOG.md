@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `7.1.0`.
+Current development version: `7.2.0`.
 
 ### Added
+
+- Add revocable public links for contact cards, exposing name, specialty, and phone only.
 
 - Add a family contact directory for skilled service providers, with search, normalized phone numbers, and management access for the creator and spouse.
 

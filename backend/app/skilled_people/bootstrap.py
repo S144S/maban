@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.skilled_people.routes import router
+from app.skilled_people.routes import public_router, router
 from app.skilled_people.service import ContactError
 
 
@@ -11,3 +11,4 @@ def install(app: FastAPI):
         return JSONResponse({"detail": error.message}, status_code=error.status)
 
     app.include_router(router)
+    app.include_router(public_router)

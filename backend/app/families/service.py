@@ -28,6 +28,10 @@ def token_digest(token: str):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def active_family_exists(db: Session, family_id: UUID) -> bool:
+    return db.scalar(select(Family.id).where(Family.id == family_id, Family.archived_at.is_(None))) is not None
+
+
 def find_member_family(db, family_id, user_id, *, include_archived=False):
     query = select(Family).join(Membership).where(Family.id == family_id, Membership.user_id == user_id)
     if not include_archived:

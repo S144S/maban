@@ -18,7 +18,7 @@
   overflow-wrap: anywhere;
 }
 .skilled-card-body { display: grid; align-content: start; gap: 12px; padding: 16px; }
-.skilled-card-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.skilled-card-identity { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .skilled-card-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--scene-blue); color: var(--brand-navy); }
 .skilled-card-icon svg { width: 20px; height: 20px; }
 .skilled-card h2 { font-family: var(--font-heading); font-size: 19px; font-weight: 700; line-height: 1.5; color: var(--brand-navy); }
@@ -29,6 +29,7 @@
 .skilled-card-actions, .skilled-pagination { display: flex; flex-wrap: wrap; gap: 8px; }
 .skilled-note-input { width: 100%; padding: 10px 12px; border: 1px solid var(--input); border-radius: 18px; background: var(--card); font-size: 16px; resize: vertical; }
 .skilled-dialog-actions > button { min-height: 44px; }
+.skilled-dialog-actions { flex-wrap: wrap; }
 @media (min-width: 640px) {
   .skilled-controls { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 }

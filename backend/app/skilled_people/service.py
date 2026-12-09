@@ -4,6 +4,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.families.public import is_active_family
 from app.skilled_people.models import Contact
 from app.skilled_people.schemas import ASCII_DIGITS, DIAL_FORMATTING, LOCAL_DIGITS
 
@@ -16,6 +17,13 @@ SEARCH_TRANSLATION = str.maketrans(SEARCH_FROM, SEARCH_TO)
 class ContactError(Exception):
     def __init__(self, message: str, status: int):
         self.message, self.status = message, status
+
+
+def read_shared_contact(db: Session, token: UUID):
+    row = db.scalar(select(Contact).where(Contact.share_token == token))
+    if row is None or not is_active_family(db, row.family_id):
+        raise ContactError("این لینک کارت ویزیت معتبر نیست.", 404)
+    return {"name": row.name, "specialty": row.specialty, "phone": row.phone}
 
 
 class Contacts:
@@ -81,3 +89,16 @@ class Contacts:
         row = self.get_for_write(contact_id, version)
         if row is not None:
             self.db.delete(row)
+
+    def share_link(self, contact_id: UUID, *, enabled: bool | None = None):
+        statement = select(Contact).where(Contact.family_id == self.family_id, Contact.id == contact_id)
+        if enabled is not None:
+            statement = statement.with_for_update()
+        row = self.db.scalar(statement)
+        if row is None:
+            raise ContactError("این فرد در دفترچهٔ خانواده پیدا نشد.", 404)
+        if enabled is True and row.share_token is None:
+            row.share_token = uuid4()
+        if enabled is False:
+            row.share_token = None
+        return {"token": row.share_token}

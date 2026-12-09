@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpLeft,
@@ -13,6 +13,7 @@ import {
   ShoppingBasket,
   Users,
   Wallet,
+  Wrench,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,10 +69,19 @@ const information = {
 
 export function LandingPage() {
   const mainRef = useEntranceMotion();
+  const skilledPeopleRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState<keyof typeof information | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash === "#skilled-people") {
+      skilledPeopleRef.current?.focus({ preventScroll: true });
+      skilledPeopleRef.current?.scrollIntoView({ behavior: "instant" });
+    }
+  }, []);
+
   const navigation = (
     <>
       <a href="#features" onClick={() => setMenuOpen(false)}>
@@ -295,6 +305,32 @@ export function LandingPage() {
                 <small>جدا از درآمد و خرج مشترک خانواده.</small>
               </div>
             </article>
+          </div>
+        </section>
+
+        <section
+          className="landing-container landing-section"
+          id="skilled-people"
+          aria-labelledby="skilled-people-title"
+        >
+          <div className="landing-skilled-people" ref={skilledPeopleRef} tabIndex={-1}>
+            <div className="landing-skilled-people-copy">
+              <h2 id="skilled-people-title">آدمای کاربلد</h2>
+              <p>اسم، تخصص و شمارهٔ آدمای مطمئن‌تون رو تو مابان ذخیره کنین. دفعهٔ بعد راحت پیداشون کنین یا کارت ویزیتشون رو برای کسی بفرستین.</p>
+              <Button asChild>
+                <a href="/signup">شروع با مابان <ArrowLeft aria-hidden="true" /></a>
+              </Button>
+            </div>
+            <figure className="landing-skilled-people-example">
+              <figcaption>نمونهٔ کارت ویزیت</figcaption>
+              <div className="landing-skilled-people-card">
+                <span aria-hidden="true"><Wrench /></span>
+                <div>
+                  <h3>رضا نیک‌نام</h3>
+                  <p>تعمیر لوازم خانگی</p>
+                </div>
+              </div>
+            </figure>
           </div>
         </section>
 

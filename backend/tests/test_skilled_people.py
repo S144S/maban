@@ -72,3 +72,50 @@ def test_contact_input_validation_and_pagination(client):
     assert [row["name"] for row in second["contacts"]] == ["آدم 25"]
     assert second["next_offset"] is None
     assert second["previous_offset"] == 0
+
+
+def test_public_card_exposes_only_contact_fields_and_can_be_revoked(client, app):
+    from conftest import HEADERS
+    from fastapi.testclient import TestClient
+
+    register(client)
+    family = create(client)
+    directory = f"/api/families/{family}/skilled-people"
+    data = payload()
+    saved = client.post(directory, json=data).json()["contact"]
+    path = f"{directory}/{saved['id']}"
+    share = path + "/share"
+    assert client.get(share).json() == {"token": None}
+    with (
+        TestClient(app, headers=HEADERS) as visitor,
+        account(app, "09123456780")[0] as spouse,
+        account(app, "09123456781")[0] as friend,
+    ):
+        assert accept(spouse, invite(client, family, "spouse")["token"]).status_code == 200
+        assert accept(friend, invite(client, family, "friend")["token"]).status_code == 200
+        assert visitor.put(share).status_code == 401
+        assert friend.put(share).status_code == 403
+        assert friend.get(share).status_code == 403
+        token = spouse.put(share).json()["token"]
+        assert client.put(share).json()["token"] == token
+        assert "share_token" not in client.get(directory).json()["contacts"][0]
+        body = {"token": token}
+        public = "/api/shared-contact"
+        visible = visitor.post(public, json=body)
+        assert visible.status_code == 200
+        assert visible.headers["cache-control"] == "no-store"
+        assert visible.json() == {"contact": {key: saved[key] for key in ("name", "specialty", "phone")}}
+        edit = {key: value for key, value in data.items() if key != "request_id"}
+        assert client.put(path, json={**edit, "version": 1, "specialty": "تعمیرکار"}).status_code == 200
+        assert visitor.post(public, json=body).json()["contact"]["specialty"] == "تعمیرکار"
+        assert spouse.delete(share).status_code == 204
+        assert visitor.post(public, json=body).status_code == 404
+        fresh = client.put(share).json()
+        assert fresh["token"] != token
+        assert client.delete(path, params={"version": 2}).status_code == 204
+        assert visitor.post(public, json=fresh).status_code == 404
+
+        another = client.post(directory, json=payload()).json()["contact"]
+        active_link = client.put(f"{directory}/{another['id']}/share").json()
+        assert client.post(f"/api/families/{family}/archive").status_code == 204
+        assert visitor.post(public, json=active_link).status_code == 404

@@ -5,9 +5,13 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.22.0`.
+Current development version: `1.23.0`.
 
 ### Added
+
+- Create, share, and disable public links that open a responsive business card with floral detailing, a specialty icon, a tap-to-call number, and a logo linked to the MaBan homepage.
+
+- Add a compact invitation below public business cards that leads to the Skilled People landing section, with a sample card and a signup link.
 
 - Add the Skilled People family directory to Management, with phone numbers displayed as call links on single-column business-style contact cards and support for registration, search, editing, and deletion.
 
