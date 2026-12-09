@@ -5,7 +5,7 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.19.0`.
+Current development version: `1.20.0`.
 
 ### Added
 
@@ -14,6 +14,8 @@ Current development version: `1.19.0`.
 - Add a dedicated Smart Analysis page to family reports with shared Persian date controls and a thinking robot squirrel while the analysis runs.
 
 ### Changed
+
+- Give spouses the same family management, transaction editing and deletion, and archive controls as family creators. Show the spouse invitation option to those two roles.
 
 - Highlight the Smart Analysis button in reports with a soft pink fill and a contrasting border.
 

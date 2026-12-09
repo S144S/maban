@@ -84,7 +84,7 @@ export function FamilyWallet({ userId }: { userId: string }) {
     const amount = parseAmount(String(fields.get("amount") ?? ""));
     if (amount === null) { setFormError("مبلغ رو به تومان و بین ۱ تا ۱٬۰۰۰٬۰۰۰٬۰۰۰٬۰۰۰ وارد کنین."); return; }
     if (kind === "income" && !fields.get("location")) { setFormError("حساب مقصد رو انتخاب کنین؛ اگر حسابی ندارین، از مدیریت اضافه کنین."); return; }
-    if (kind === "expenses" && !fields.get("category_id")) { setFormError("دسته‌بندی خرج رو انتخاب کنین؛ سازندهٔ خانواده می‌تونه از مدیریت اضافه‌اش کنه."); return; }
+    if (kind === "expenses" && !fields.get("category_id")) { setFormError("دسته‌بندی خرج رو انتخاب کنین؛ سازنده یا همسر می‌تونه از مدیریت اضافه‌اش کنه."); return; }
     const occurredAt = kind === "expenses" ? parseReminderDate(String(fields.get("date") ?? ""), expenseDate.time) : null;
     if (kind === "expenses" && !occurredAt) { setFormError("تاریخ خرج رو به‌صورت سال/ماه/روز شمسی وارد کنین."); return; }
     const familyId = wallet.familyId;

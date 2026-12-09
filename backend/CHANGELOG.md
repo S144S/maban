@@ -5,7 +5,7 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.8.0`.
+Current development version: `6.0.0`.
 
 ### Added
 
@@ -16,6 +16,10 @@ Current development version: `5.8.0`.
 - Add opt-in server-side text generation through Codex LB or an OpenAI-compatible Responses or Chat Completions endpoint. Switch providers at startup through configuration and verify the active provider with a CLI probe that sends a fixed synthetic Persian prompt.
 
 ### Changed
+
+- Give the family creator and spouse the same management permissions for transactions, accounts, expense categories, monthly limits, and family archiving.
+
+- **Breaking:** Only a family creator or spouse can issue a spouse invitation. Apply the database migration before starting the updated backend and reissue previously pending spouse links. Existing spouse memberships remain valid.
 
 - Use an expanded family-analysis prompt that prioritizes evidence, distinguishes financial concepts, and requests a concise Persian report.
 

@@ -16,8 +16,8 @@ class FamilyAccess:
     def authorize(self, family_id: UUID, user_id: UUID) -> None:
         self._service.require_member(family_id, user_id)
 
-    def require_owner(self, family_id: UUID, user_id: UUID) -> None:
-        self._service.require_owner(family_id, user_id)
+    def require_manager(self, family_id: UUID, user_id: UUID) -> None:
+        self._service.require_manager(family_id, user_id)
 
     def require_member(self, family_id: UUID, member_id: UUID) -> None:
         self._service.require_member(family_id, member_id)

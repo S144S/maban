@@ -2,18 +2,14 @@ import { ExpenseCategories } from "../expenses/ExpenseCategories";
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Plus, Wallet, Pencil, Trash2, Tags, ChevronDown, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useActiveFamily } from "../families/ActiveFamily";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, errorMessage } from "@/lib/http";
-import type { Family } from "../families/api";
 import type { MoneyLocation } from "./LocationField";
 import "./management.css";
 const InvestmentRates = lazy(() => import("../investments/InvestmentRates").then(module => ({ default: module.InvestmentRates })));
 
-export function Management({ userId }: { userId: string }) {
+export function Management({ familyId, userId }: { familyId: string; userId: string }) {
   const [section, setSection] = useState<"accounts" | "categories" | "rates" | null>(null);
-  const [families, setFamilies] = useState<Family[]>([]);
-  const { selected } = useActiveFamily();
   const [data, setData] = useState<{ familyId: string; locations: MoneyLocation[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,22 +26,15 @@ export function Management({ userId }: { userId: string }) {
     const controller = new AbortController();
     setLoading(true); setError(""); setData(null);
     async function load() {
-      const result = await api<{ families: Family[] }>("/families", { signal: controller.signal });
-      if (controller.signal.aborted) return;
-      setFamilies(result.families);
-      const active = result.families.find(f => f.id === selected) ?? result.families[0];
-      const familyId = active?.owner_id === userId ? active.id : undefined;
-      if (!familyId) return;
       const locations = await api<{ locations: MoneyLocation[] }>(`/families/${familyId}/money-locations`, { signal: controller.signal });
       if (!controller.signal.aborted) setData({ familyId, locations: locations.locations });
     }
     void load().catch(err => { if (!controller.signal.aborted) setError(errorMessage(err)); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [selected, revision, userId]);
-  const canWrite = !!data && families.some(f => f.id === data.familyId && f.owner_id === userId);
+  }, [familyId, revision]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!data || !canWrite || pending.current) return;
+    if (!data || pending.current) return;
     const name = String(new FormData(event.currentTarget).get("name") ?? "").trim();
     if (!name) { setFormError("نام حساب رو وارد کنین."); return; }
     if (request.current.name !== name) request.current = { name, id: crypto.randomUUID() };
@@ -57,7 +46,7 @@ export function Management({ userId }: { userId: string }) {
     finally { pending.current = false; setBusy(false); }
   }
   async function removeAccount() {
-    if (!data || !deleting || !canWrite || pending.current) return;
+    if (!data || !deleting || pending.current) return;
     pending.current = true; setBusy(true); setFormError("");
     try {
       await api(`/families/${data.familyId}/money-locations/${deleting.id}`, { method: "DELETE" });
@@ -67,7 +56,7 @@ export function Management({ userId }: { userId: string }) {
   }
   return <div className="management-page">
     <div className="management-menu">
-    {loading ? <p role="status">در حال دریافت اطلاعات…</p> : error ? <div role="alert"><p className="dash-error">{error}</p><Button variant="outline" onClick={() => setRevision(n => n + 1)}>تلاش دوباره</Button></div> : !data ? <p>مدیریت حساب‌ها و دسته‌بندی‌های خانواده فقط برای سازندهٔ خانواده است. می‌تونین از <a className="underline" href="/families">صفحهٔ خانواده</a> خانوادهٔ خودتون رو بسازین.</p> : <>
+    {loading ? <p role="status">در حال دریافت اطلاعات…</p> : error ? <div role="alert"><p className="dash-error">{error}</p><Button variant="outline" onClick={() => setRevision(n => n + 1)}>تلاش دوباره</Button></div> : data && <>
       <div className="management-disclosure">
         <h2><button type="button" id="accounts-toggle" className="management-menu-item" aria-expanded={section === "accounts"} aria-controls="accounts-panel" onClick={() => setSection(current => current === "accounts" ? null : "accounts")}>
           <span className="management-menu-icon"><Wallet size={24} aria-hidden="true" /></span>
@@ -76,8 +65,8 @@ export function Management({ userId }: { userId: string }) {
         </button></h2>
         <section id="accounts-panel" hidden={section !== "accounts"} aria-labelledby="accounts-toggle">
     <div className="management-body">
-      {data.locations.length ? <ul className="management-list">{data.locations.map(location => <li key={location.id}><span className="management-account-icon"><Wallet size={20} aria-hidden="true" /></span><div className="management-account-copy"><strong>{location.name}</strong></div>{canWrite && <Button variant="ghost" size="icon" aria-label={`ویرایش نام ${location.name}`} onClick={() => { setEditing(location); setFormError(""); setOpen(true); }}><Pencil size={18} aria-hidden="true" /></Button>}{canWrite && <Button className="management-delete" variant="ghost" size="icon" aria-label={`حذف حساب ${location.name}`} onClick={() => { setFormError(""); setDeleting(location); }}><Trash2 size={18} aria-hidden="true" /></Button>}</li>)}</ul> : <div className="management-empty"><span className="management-empty-icon"><Wallet size={32} aria-hidden="true" /></span><h3>اولین حساب رو اضافه کنین</h3><p>مثلاً بانک ملی یا پول نقد؛ موقع ثبت دخل، حساب مقصد رو انتخاب می‌کنین.</p></div>}
-      {canWrite ? <Button className="management-add" onClick={() => { setEditing(null); request.current = { name: "", id: "" }; setFormError(""); setOpen(true); }}><Plus aria-hidden="true" />افزودن حساب</Button> : <p className="management-family">مدیریت حساب‌ها فقط برای سازندهٔ خانواده است.</p>}
+      {data.locations.length ? <ul className="management-list">{data.locations.map(location => <li key={location.id}><span className="management-account-icon"><Wallet size={20} aria-hidden="true" /></span><div className="management-account-copy"><strong>{location.name}</strong></div><Button variant="ghost" size="icon" aria-label={`ویرایش نام ${location.name}`} onClick={() => { setEditing(location); setFormError(""); setOpen(true); }}><Pencil size={18} aria-hidden="true" /></Button><Button className="management-delete" variant="ghost" size="icon" aria-label={`حذف حساب ${location.name}`} onClick={() => { setFormError(""); setDeleting(location); }}><Trash2 size={18} aria-hidden="true" /></Button></li>)}</ul> : <div className="management-empty"><span className="management-empty-icon"><Wallet size={32} aria-hidden="true" /></span><h3>اولین حساب رو اضافه کنین</h3><p>مثلاً بانک ملی یا پول نقد؛ موقع ثبت دخل، حساب مقصد رو انتخاب می‌کنین.</p></div>}
+      <Button className="management-add" onClick={() => { setEditing(null); request.current = { name: "", id: "" }; setFormError(""); setOpen(true); }}><Plus aria-hidden="true" />افزودن حساب</Button>
     <p className="management-notice" role="status">{notice}</p>
     </div>
     <Dialog open={open} onOpenChange={value => { if (!pending.current) setOpen(value); }}><DialogContent className="management-sheet" dir="rtl" showCloseButton={!busy} onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}><DialogHeader><DialogTitle>{editing ? "ویرایش نام حساب" : "افزودن حساب"}</DialogTitle><DialogDescription>{editing ? "نام جدید رو وارد کنین. دخل‌های ثبت‌شده به همین حساب متصل می‌مونن." : "این حساب برای ثبت دخلِ خانواده در دسترس اعضا قرار می‌گیره."}</DialogDescription></DialogHeader><form onSubmit={submit}><fieldset className="dash-form" disabled={busy}><label htmlFor="location-name">نام حساب<input id="location-name" name="name" defaultValue={editing?.name ?? ""} required maxLength={80} placeholder="مثلاً بانک ملی" /></label>{formError && <p className="dash-error" role="alert">{formError}</p>}<Button type="submit">{busy ? "در حال ثبت…" : editing ? "ذخیرهٔ تغییرات" : "افزودن حساب"}</Button></fieldset></form></DialogContent></Dialog>
@@ -91,7 +80,7 @@ export function Management({ userId }: { userId: string }) {
           <ChevronDown size={20} aria-hidden="true" />
         </button></h2>
         <div id="categories-panel" hidden={section !== "categories"} role="region" aria-labelledby="categories-toggle">
-          {section === "categories" && canWrite && <ExpenseCategories key={data.familyId} familyId={data.familyId} />}
+          {section === "categories" && <ExpenseCategories key={data.familyId} familyId={data.familyId} />}
         </div>
       </div>
     </>}

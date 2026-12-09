@@ -18,9 +18,14 @@ def test_transaction_permissions_totals_and_retries(client, app, kind, payload):
     family = create(client)
     base = f"/api/families/{family}/{kind}"
     today = datetime.now(ZoneInfo("Asia/Tehran")).date()
-    with account(app, "09123456780")[0] as member, account(app, "09123456781")[0] as other:
+    with (
+        account(app, "09123456780")[0] as member,
+        account(app, "09123456781")[0] as other,
+        account(app, "09123456782")[0] as spouse,
+    ):
         assert accept(member, invite(client, family)["token"]).status_code == 200
         assert accept(other, invite(client, family)["token"]).status_code == 200
+        assert accept(spouse, invite(client, family, "spouse")["token"]).status_code == 200
         creator = member.get("/api/users/me").json()["user"]
         original = payload(creator, amount_toman=500)
         response = member.post(base, json=original)
@@ -42,8 +47,9 @@ def test_transaction_permissions_totals_and_retries(client, app, kind, payload):
         assert report["groups"][0]["total_toman"] == "750"
         assert report["daily"][0]["total_toman"] == "750"
         assert report["entries"][0]["version"] == 2
-        assert client.delete(path + "?version=2").status_code == 204
-        assert client.delete(path + "?version=2").status_code == 204
+        assert spouse.put(path, json={**edit, "version": 2}).status_code == 200
+        assert spouse.delete(path + "?version=3").status_code == 204
+        assert client.delete(path + "?version=3").status_code == 204
         assert member.post(base, json=original).status_code == 409
         result = client.get(base).json()
         assert result["total_toman"] == "0" and result["count"] == 0 and result["entries"] == []

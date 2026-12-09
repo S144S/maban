@@ -12,7 +12,7 @@ from app.income.models import IncomeEntry
 
 class FamilyAccess(Protocol):
     def authorize(self, family_id: UUID, user_id: UUID) -> None: ...
-    def require_owner(self, family_id: UUID, user_id: UUID) -> None: ...
+    def require_manager(self, family_id: UUID, user_id: UUID) -> None: ...
     def require_member(self, family_id: UUID, member_id: UUID) -> None: ...
 
 
@@ -87,7 +87,7 @@ class Income:
         if row is None:
             raise IncomeError("تراکنش پیدا نشد.", 404)
         if row.created_by != user_id:
-            self.access.require_owner(family_id, user_id)
+            self.access.require_manager(family_id, user_id)
         return row
 
     def update(self, family_id, user_id, entry_id, data):
