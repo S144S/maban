@@ -10,7 +10,7 @@ import { BottomNavigation, type Destination } from "./BottomNavigation";
 function currentDestination(): Destination {
   if (/^\/families\/?$/.test(window.location.pathname)) return "families";
   const page = new URLSearchParams(window.location.search).get("page");
-  return page === "transactions" ? "reports" : page === "reports" || page === "smart-analysis" || page === "budgets" || page === "plants" || page === "finance" || page === "reminders" || page === "purchases" ? page : "home";
+  return page === "transactions" ? "reports" : page === "reports" || page === "smart-analysis" || page === "budgets" || page === "plants" || page === "finance" || page === "reminders" || page === "purchases" || page === "skilled-people" ? page : "home";
 }
 
 export function MemberApp({ user }: { user: User }) {
@@ -23,7 +23,7 @@ function MemberContent({ user }: { user: User }) {
   const [dashboardPage, setDashboardPage] = useState<Exclude<Destination, "families">>(() => active === "families" ? "home" : active);
   const [familyVisited, setFamilyVisited] = useState(active === "families");
   const access = useManagementAccess(user.id, selected, active);
-  const managementPage = dashboardPage === "budgets" || dashboardPage === "finance" || dashboardPage === "purchases";
+  const managementPage = dashboardPage === "budgets" || dashboardPage === "finance" || dashboardPage === "purchases" || dashboardPage === "skilled-people";
   const content = useRef<HTMLDivElement>(null);
   function select(page: Destination) {
     if (page === "families") setFamilyVisited(true);
@@ -46,7 +46,7 @@ function MemberContent({ user }: { user: User }) {
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
-  useEffect(() => { document.title = active === "purchases" ? "خریدهای خونه | مابان" : active === "plants" ? "گلدون‌های ما | مابان" : active === "families" ? "خانواده | مابان" : active === "finance" ? "مالی | مابان" : active === "reminders" ? "یادآورها | مابان" : active === "budgets" ? "مدیریت | مابان" : active === "smart-analysis" ? "تحلیل هوشمند | مابان" : active === "reports" ? "گزارش | مابان" : "داشبورد | مابان"; }, [active]);
+  useEffect(() => { document.title = active === "skilled-people" ? "آدمای کاربلد | مابان" : active === "purchases" ? "خریدهای خونه | مابان" : active === "plants" ? "گلدون‌های ما | مابان" : active === "families" ? "خانواده | مابان" : active === "finance" ? "مالی | مابان" : active === "reminders" ? "یادآورها | مابان" : active === "budgets" ? "مدیریت | مابان" : active === "smart-analysis" ? "تحلیل هوشمند | مابان" : active === "reports" ? "گزارش | مابان" : "داشبورد | مابان"; }, [active]);
   return <div className="member-layout">
     <div className="member-scroll" ref={content}>
       <div hidden={active === "families"} data-active-panel={active !== "families"}>

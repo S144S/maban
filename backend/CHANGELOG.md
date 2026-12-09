@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `7.0.0`.
+Current development version: `7.1.0`.
 
 ### Added
+
+- Add a family contact directory for skilled service providers, with search, normalized phone numbers, and management access for the creator and spouse.
 
 - Add family-owned investments, assets, savings, valuation reports, and rates for the family creator and spouse.
 - **Breaking:** Investment and asset endpoints require a family ID. Before starting the updated backend, stop older application processes and apply the migration. Existing holdings move to the earliest family membership of the account that recorded them. Holdings from accounts with no family are assigned on first joining or creating one. Family valuation history starts at transfer. For matching investment rates, the newest recorded rate becomes the family rate.

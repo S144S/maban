@@ -20,6 +20,7 @@ from app.money_locations.bootstrap import install as install_locations
 from app.plants.bootstrap import install as install_plants
 from app.reminders.bootstrap import install as install_reminders
 from app.shopping.bootstrap import install as install_shopping
+from app.skilled_people.bootstrap import install as install_skilled_people
 from app.users.bootstrap import install
 from app.wallets.bootstrap import install as install_wallets
 from app.wallets.public import claim_signup_gift, register_signup_gift
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None):
     install_reminders(app)
     install_plants(app)
     install_shopping(app)
+    install_skilled_people(app)
     install_family_analysis(app)
 
     @app.middleware("http")

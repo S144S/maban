@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.21.0`.
+Current development version: `1.22.0`.
 
 ### Added
+
+- Add the Skilled People family directory to Management, with phone numbers displayed as call links on single-column business-style contact cards and support for registration, search, editing, and deletion.
 
 - Show family-owned investments, assets, and savings to the creator and spouse. New registrations, balances, reports, and rates use the selected family.
 

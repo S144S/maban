@@ -13,6 +13,7 @@ const Reports = lazy(() => import("../reports/Reports").then(module => ({ defaul
 const Plants = lazy(() => import("../plants/Plants").then(module => ({ default: module.Plants })));
 const Reminders = lazy(() => import("../reminders/Reminders").then(module => ({ default: module.Reminders })));
 const HomeContent = lazy(() => import("./HomeContent").then(module => ({ default: module.HomeContent })));
+const SkilledPeople = lazy(() => import("../skilled-people/SkilledPeople").then(module => ({ default: module.SkilledPeople })));
 type Page = Exclude<Destination, "families">;
 export function DashboardPage({ user, page, managedFamilyId, portfolioLoading, onNavigate }: { user: User; page: Page; managedFamilyId: string | null; portfolioLoading: boolean; onNavigate: (page: Destination) => void }) {
   return <div className="dash-shell">
@@ -25,6 +26,9 @@ export function DashboardPage({ user, page, managedFamilyId, portfolioLoading, o
           onOpenAnalysis={() => onNavigate("smart-analysis")} onBack={() => onNavigate("reports")} />
       </Suspense>}
       {page === "budgets" && <ManagementHub onNavigate={onNavigate} />}
+      {page === "skilled-people" && managedFamilyId && <Suspense fallback={<p role="status">در حال آماده‌سازی دفترچه…</p>}>
+        <SkilledPeople key={managedFamilyId} familyId={managedFamilyId} onBack={() => onNavigate("budgets")} />
+      </Suspense>}
       {page === "purchases" && <Suspense fallback={<p role="status">در حال آماده‌سازی لیست خرید…</p>}><Shopping onBack={() => onNavigate("budgets")} onFamilies={() => onNavigate("families")} /></Suspense>}
       {page === "finance" && managedFamilyId && <><div className="dash-welcome management-title-row"><h1 tabIndex={-1}>مالی</h1><ManagementBack onBack={() => onNavigate("budgets")} /></div><Management key={managedFamilyId} familyId={managedFamilyId} userId={user.id} /></>}
       {page === "reminders" && <><div className="dash-welcome management-title-row"><h1 tabIndex={-1}>یادآورها</h1><ManagementBack onBack={() => onNavigate("budgets")} /></div><Suspense fallback={<p role="status">در حال آماده‌سازی یادآورها…</p>}><Reminders key={user.id} /></Suspense></>}

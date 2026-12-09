@@ -1,0 +1,34 @@
+.skilled-people { display: grid; gap: 16px; }
+.skilled-controls { display: grid; gap: 12px; }
+.skilled-controls > button { justify-self: start; }
+.skilled-search { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.skilled-search button { min-width: 48px; min-height: 48px; }
+.skilled-notice:empty { display: none; }
+.skilled-notice { color: var(--success); }
+.skilled-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; list-style: none; padding: 0; }
+.skilled-card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--brand-teal);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--card-foreground);
+  overflow-wrap: anywhere;
+}
+.skilled-card-body { display: grid; align-content: start; gap: 12px; padding: 16px; }
+.skilled-card-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.skilled-card-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--scene-blue); color: var(--brand-navy); }
+.skilled-card-icon svg { width: 20px; height: 20px; }
+.skilled-card h2 { font-family: var(--font-heading); font-size: 19px; font-weight: 700; line-height: 1.5; color: var(--brand-navy); }
+.skilled-specialty { color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
+.skilled-note { margin: 0; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+.skilled-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-block-start: 1px solid var(--border); }
+.skilled-card-phone { padding-inline: 12px; font-size: 16px; font-weight: 700; }
+.skilled-card-actions, .skilled-pagination { display: flex; flex-wrap: wrap; gap: 8px; }
+.skilled-note-input { width: 100%; padding: 10px 12px; border: 1px solid var(--input); border-radius: 18px; background: var(--card); font-size: 16px; resize: vertical; }
+.skilled-dialog-actions > button { min-height: 44px; }
+@media (min-width: 640px) {
+  .skilled-controls { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+}
