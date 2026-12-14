@@ -92,8 +92,8 @@ export function SharedContactPage() {
       <SharedBusinessCard contact={current.contact} />
       <a className="shared-contact-invitation" href="/#skilled-people">
         <Bookmark aria-hidden="true" className="shared-contact-invitation-icon" />
-        <strong>کلی اتفاقای خوب برای خونوادتون</strong>
-        <span>با مابان بسازین <ArrowLeft aria-hidden="true" /></span>
+        <strong>کلی اتفاقای خوب منتظر خونوادتونه!</strong>
+        <span>با مابان تجربه کنید <ArrowLeft aria-hidden="true" /></span>
       </a>
     </> : <section className="shared-contact-status">
       <SharedContactBrand />
