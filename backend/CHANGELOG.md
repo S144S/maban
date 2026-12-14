@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `7.2.0`.
+Current development version: `7.3.0`.
 
 ### Added
+
+- Filter family income and expense reports by source or expense category, including historical expense labels and paginated entries.
 
 - Add revocable public links for contact cards, exposing name, specialty, and phone only.
 

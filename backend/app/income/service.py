@@ -134,13 +134,15 @@ class Income:
         }
 
 
-    def report(self, family_id, user_id, start, end, offset):
+    def report(self, family_id, user_id, start, end, offset, *, group_key=None):
         self.access.authorize(family_id, user_id)
         zone = ZoneInfo("Asia/Tehran")
         since = datetime.combine(start, time.min, zone)
         until = datetime.combine(end + timedelta(days=1), time.min, zone)
         previous = since - (until - since)
         scope = (IncomeEntry.family_id == family_id, IncomeEntry.deleted_at.is_(None))
+        if group_key is not None:
+            scope += (IncomeEntry.source == group_key,)
         period = (*scope, IncomeEntry.created_at >= since, IncomeEntry.created_at < until)
         count, total = self.db.execute(select(func.count(), func.coalesce(func.sum(IncomeEntry.amount_toman), 0))
             .where(*period)).one()
@@ -150,10 +152,9 @@ class Income:
         daily = self.db.execute(select(day, func.sum(IncomeEntry.amount_toman), func.count())
             .where(*period).group_by(day).order_by(day)).all()
         group_name = IncomeEntry.source
-        group_key = IncomeEntry.source
-        groups = self.db.execute(select(group_key, group_name, func.sum(IncomeEntry.amount_toman), func.count())
-            .where(*period).group_by(group_key, group_name)
-            .order_by(func.sum(IncomeEntry.amount_toman).desc(), group_key)).all()
+        groups = self.db.execute(select(group_name, group_name, func.sum(IncomeEntry.amount_toman), func.count())
+            .where(*period).group_by(group_name)
+            .order_by(func.sum(IncomeEntry.amount_toman).desc(), group_name)).all()
         rows = self.db.scalars(select(IncomeEntry).where(*period)
             .order_by(IncomeEntry.created_at.desc(), IncomeEntry.id.desc()).offset(offset).limit(20)).all()
         return {"total_toman": str(total), "count": count, "previous_total_toman": str(previous_total),

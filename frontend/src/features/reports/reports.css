@@ -61,16 +61,23 @@
 .report-table-scroll thead { background: var(--muted); }
 .report-breakdowns { display: grid; gap: 20px; min-width: 0; }
 .report-ranking, .report-ledger { list-style: none; padding: 0; margin: 0; }
-.report-ranking { display: grid; gap: 20px; }
-.report-ranking li > div { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.report-ranking { display: grid; gap: 8px; }
+.report-ranking button { display: block; width: 100%; padding: 8px; border-radius: 12px; text-align: start; cursor: pointer; }
+.report-ranking button:hover, .report-ranking button[aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground); }
+.report-ranking button:active { background: var(--secondary); color: var(--secondary-foreground); }
+.report-ranking button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.report-ranking-heading { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.report-ranking-heading svg { flex-shrink: 0; }
 .report-ranking strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .report-rank { display: grid; place-items: center; width: 24px; height: 24px; background: var(--muted); border-radius: 8px; font-size: 12px; flex-shrink: 0; }
 .report-ranking progress { appearance: none; width: 100%; height: 6px; border: none; border-radius: 4px; overflow: hidden; background: var(--muted); display: block; margin-block: 10px 6px; }
 .report-ranking progress::-webkit-progress-bar { background: var(--muted); }
 .report-ranking progress::-webkit-progress-value { background: var(--primary); border-radius: 4px; }
 .report-ranking progress::-moz-progress-bar { background: var(--primary); }
-.report-ranking p { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
-.report-ranking p > span { margin-inline-start: auto; }
+.report-ranking-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
+.report-category-filter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-block-end: 8px; }
+.report-category-filter strong { min-width: 0; overflow-wrap: anywhere; }
+.report-transactions { scroll-margin-block-start: 16px; }
 .report-ledger-tabs { margin-bottom: 12px; }
 .report-ledger li { display: flex; align-items: flex-start; gap: 8px; padding-block: 16px; }
 .report-ledger li + li { border-top: 1px solid var(--border); }
