@@ -7,6 +7,8 @@ and independent Semantic Versioning.
 
 Current development version: `1.24.0`.
 
+## [1.24.0] - 2026-12-14
+
 ### Added
 
 - Open and page through transactions for an income source or expense category directly from the family report breakdown.
@@ -21,11 +23,17 @@ Current development version: `1.24.0`.
 
 - Add other, borrowing, and loan to family income forms and display their labels in transaction lists and reports.
 
-- Add a dedicated Smart Analysis page to family reports with shared Persian date controls and a thinking robot squirrel while the analysis runs.
-
 ### Changed
 
 - Give spouses the same family management, transaction editing and deletion, and archive controls as family creators. Show the spouse invitation option to those two roles.
+
+## [1.18.2] - 2026-12-08
+
+### Added
+
+- Add a dedicated Smart Analysis page to family reports with shared Persian date controls and a thinking robot squirrel while the analysis runs.
+
+### Changed
 
 - Highlight the Smart Analysis button in reports with a soft pink fill and a contrasting border.
 
