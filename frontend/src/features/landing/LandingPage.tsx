@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpLeft,
@@ -13,6 +13,7 @@ import {
   ShoppingBasket,
   Users,
   Wallet,
+  Wrench,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,7 @@ const questions = [
   ],
   [
     "کدوم اطلاعات رو اعضای خانواده می‌بینن؟",
-    "درآمدها، خرج‌ها و لیست‌های خرید در فضای خانواده مشترکن. سرمایه‌گذاری‌ها و دارایی‌ها شخصی‌ان. یادآورها هم شخصی‌ان؛ برای ارسال پیامک یادآوری به دیگران، خودتون اعضای خانواده رو انتخاب می‌کنین.",
+    "درآمدها، خرج‌ها و لیست‌های خرید در فضای خانواده مشترکن. سرمایه و دارایی متعلق به خانواده‌ان و سازنده و همسر بهشون دسترسی دارن. یادآورها هم شخصی‌ان؛ برای ارسال پیامک یادآوری به دیگران، خودتون اعضای خانواده رو انتخاب می‌کنین.",
   ],
   [
     "مابان به حساب بانکی وصل می‌شه؟",
@@ -58,7 +59,7 @@ const questions = [
 const information = {
   privacy: {
     title: "دربارهٔ حریم خصوصی",
-    text: "اطلاعات حساب کاربری و داده‌هایی که در مابان ثبت می‌کنین روی سرور نگهداری می‌شن. درآمدها، خرج‌ها و خریدهای هر خانواده در دسترس اعضای همون خانواده‌ان؛ سرمایه‌گذاری‌ها و دارایی‌ها شخصی‌ان. یادآورها شخصی‌ان و می‌تونین اعضای خانواده رو به‌عنوان گیرندهٔ پیامک انتخاب کنین. شمارهٔ گیرنده و متن پیامک برای ارسال در اختیار سرویس پیامک قرار می‌گیره. رمز عبور به‌صورت هش نگهداری می‌شه. مابان به حساب بانکی شما متصل نیست. فونت‌های صفحه از CDN بارگیری می‌شن. اطلاعات بخش «نمایش نمونه» فقط در حافظهٔ همین صفحه‌ان و با تازه‌سازی پاک می‌شن.",
+    text: "اطلاعات حساب کاربری و داده‌هایی که در مابان ثبت می‌کنین روی سرور نگهداری می‌شن. درآمدها، خرج‌ها و خریدهای هر خانواده در دسترس اعضای همون خانواده‌ان؛ سرمایه و دارایی متعلق به خانواده‌ان و سازنده و همسر بهشون دسترسی دارن. یادآورها شخصی‌ان و می‌تونین اعضای خانواده رو به‌عنوان گیرندهٔ پیامک انتخاب کنین. شمارهٔ گیرنده و متن پیامک برای ارسال در اختیار سرویس پیامک قرار می‌گیره. رمز عبور به‌صورت هش نگهداری می‌شه. مابان به حساب بانکی شما متصل نیست. فونت‌های صفحه از CDN بارگیری می‌شن. اطلاعات بخش «نمایش نمونه» فقط در حافظهٔ همین صفحه‌ان و با تازه‌سازی پاک می‌شن.",
   },
   terms: {
     title: "دربارهٔ استفاده از مابان",
@@ -68,10 +69,19 @@ const information = {
 
 export function LandingPage() {
   const mainRef = useEntranceMotion();
+  const skilledPeopleRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState<keyof typeof information | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash === "#skilled-people") {
+      skilledPeopleRef.current?.focus({ preventScroll: true });
+      skilledPeopleRef.current?.scrollIntoView({ behavior: "instant" });
+    }
+  }, []);
+
   const navigation = (
     <>
       <a href="#features" onClick={() => setMenuOpen(false)}>
@@ -290,11 +300,37 @@ export function LandingPage() {
                 <h3>یه نگاه هم به داشته‌هاتون</h3>
                 <p>
                   سرمایه‌گذاری‌هایی مثل طلا، ارز و سهام، و دارایی‌هایی مثل خونه
-                  و ماشین رو در بخش شخصی خودتون ثبت و مرور کنین.
+                  و ماشین رو ثبت و مرور کنین. سازنده و همسر می‌تونن ثبت‌های مشترک خانواده رو ببینن.
                 </p>
                 <small>جدا از درآمد و خرج مشترک خانواده.</small>
               </div>
             </article>
+          </div>
+        </section>
+
+        <section
+          className="landing-container landing-section"
+          id="skilled-people"
+          aria-labelledby="skilled-people-title"
+        >
+          <div className="landing-skilled-people" ref={skilledPeopleRef} tabIndex={-1}>
+            <div className="landing-skilled-people-copy">
+              <h2 id="skilled-people-title">آدمای کاربلد</h2>
+              <p>اسم، تخصص و شمارهٔ آدمای مطمئن‌تون رو تو مابان ذخیره کنین. دفعهٔ بعد راحت پیداشون کنین یا کارت ویزیتشون رو برای کسی بفرستین.</p>
+              <Button asChild>
+                <a href="/signup">شروع با مابان <ArrowLeft aria-hidden="true" /></a>
+              </Button>
+            </div>
+            <figure className="landing-skilled-people-example">
+              <figcaption>نمونهٔ کارت ویزیت</figcaption>
+              <div className="landing-skilled-people-card">
+                <span aria-hidden="true"><Wrench /></span>
+                <div>
+                  <h3>رضا نیک‌نام</h3>
+                  <p>تعمیر لوازم خانگی</p>
+                </div>
+              </div>
+            </figure>
           </div>
         </section>
 
@@ -332,7 +368,7 @@ export function LandingPage() {
                 <div>
                   <h3>برای خودتون</h3>
                   <p>
-                    سرمایه‌گذاری‌ها و دارایی‌ها شخصی‌ان. برای پیامک یادآورها،
+                    سرمایه و دارایی متعلق به خانواده‌ان و سازنده و همسر بهشون دسترسی دارن. برای پیامک یادآورها،
                     خودتون گیرنده‌های خانواده رو انتخاب می‌کنین.
                   </p>
                 </div>

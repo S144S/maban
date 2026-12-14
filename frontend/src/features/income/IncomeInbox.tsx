@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, errorMessage } from "@/lib/http";
 import type { Member } from "../families/api";
+import { incomeSourceLabels, incomeSources } from "./sources";
 import "./income.css";
 
-const sources = { salary: "حقوق", subsidy: "یارانه", voucher: "کالابرگ", gift: "هدیه" };
-type Entry = { id: string; amount_toman: number; source: keyof typeof sources; from_member_name: string; location_name: string | null; description: string | null; created_at: string };
+type Entry = { id: string; amount_toman: number; source: string; from_member_name: string; location_name: string | null; description: string | null; created_at: string };
 type Listing = { entries: Entry[]; total_toman: string; count: number };
 const money = (value: string | number) => BigInt(value).toLocaleString("fa-IR");
 function amountOf(value: string) {
@@ -56,18 +56,18 @@ export function IncomeInbox({ familyId, members, userId }: { familyId: string; m
   }
   return <section className="account-card income-inbox" aria-label="صندوق درآمد خانواده">
     <div className="family-section-heading"><h2><Inbox size={22} aria-hidden="true" /> صندوق درآمد</h2><span className="family-private"><ShieldCheck size={16} aria-hidden="true" />مشترک با خانواده</span></div>
-    <p className="auth-hint">حقوق، یارانه، کالابرگ و هدیه‌های خانواده، یک‌جا.</p>
+    <p className="auth-hint">ورودی‌های صندوق خانواده رو اینجا می‌بینین.</p>
     {data && !error && <div className="income-total"><span>جمع ورودی‌ها</span><strong>{money(data.total_toman)} <small>تومان</small></strong><span>{data.count.toLocaleString("fa-IR")} ورودی</span></div>}
     {<Button onClick={() => { request.current = { fingerprint: "", id: "" }; setFormError(""); setNotice(""); setOpen(true); }}><Plus size={18} aria-hidden="true" />ثبت درآمد</Button>}
     {notice && <p role="status">{notice}</p>}
     {loading ? <p role="status">در حال دریافت ورودی‌ها…</p> : error ? <div role="alert"><p className="auth-error">{error}</p><Button variant="outline" onClick={() => setRevision(n => n + 1)}>تلاش دوباره</Button></div> : data && <>
-      {!data.count ? <p className="income-empty">هنوز درآمدی ثبت نشده؛ ورودی‌های خانواده رو اینجا نگه دارین.</p> : <ul className="income-list">{data.entries.map(entry => <li key={entry.id}><div className="income-row"><strong>{sources[entry.source]}</strong><strong>{money(entry.amount_toman)} <small>تومان</small></strong></div><p>از جانب {entry.from_member_name}</p><p>واریز به: {entry.location_name ?? "مشخص نشده"}</p>{entry.description && <p className="income-description">{entry.description}</p>}<time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleDateString("fa-IR")}</time></li>)}</ul>}
+      {!data.count ? <p className="income-empty">هنوز درآمدی ثبت نشده؛ ورودی‌های خانواده رو اینجا نگه دارین.</p> : <ul className="income-list">{data.entries.map(entry => <li key={entry.id}><div className="income-row"><strong>{incomeSourceLabels[entry.source] ?? entry.source}</strong><strong>{money(entry.amount_toman)} <small>تومان</small></strong></div><p>از جانب {entry.from_member_name}</p><p>واریز به: {entry.location_name ?? "مشخص نشده"}</p>{entry.description && <p className="income-description">{entry.description}</p>}<time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleDateString("fa-IR")}</time></li>)}</ul>}
       {(offset > 0 || offset + 50 < data.count) && <div className="income-pagination"><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - 50))}>جدیدتر</Button><Button variant="outline" disabled={offset + 50 >= data.count} onClick={() => setOffset(n => n + 50)}>قدیمی‌تر</Button></div>}
     </>}
     <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}><DialogContent className="family-sheet" dir="rtl" showCloseButton={!busy} onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}><DialogHeader><DialogTitle>ثبت درآمد خانواده</DialogTitle><DialogDescription>مبلغ رو به تومان وارد کنین. این ورودی برای اعضای خانواده نمایش داده می‌شه.</DialogDescription></DialogHeader>
       <form className="auth-form" onSubmit={submit}><fieldset className="auth-fields" disabled={busy}>
         <div className="auth-field"><label htmlFor="income-amount">مبلغ (تومان)</label><MoneyInput id="income-amount" name="amount" inputMode="numeric" dir="ltr" required maxLength={24} placeholder="مثلاً ۱۵٬۰۰۰٬۰۰۰" /></div>
-        <div className="auth-field"><label htmlFor="income-source">منبع درآمد</label><Select id="income-source" name="source" disabled={busy} options={Object.entries(sources).map(([value, label]) => ({ value, label }))} /></div>
+        <div className="auth-field"><label htmlFor="income-source">منبع درآمد</label><Select id="income-source" name="source" disabled={busy} options={incomeSources} /></div>
         <div className="auth-field"><label htmlFor="income-member">از جانب</label><Select id="income-member" name="member" required defaultValue={userId} disabled={busy} options={members.map(member => ({ value: member.user_id, label: member.name }))} /></div>
         <LocationField familyId={familyId} disabled={busy} />
         <div className="auth-field"><label htmlFor="income-description">توضیح (اختیاری)</label><textarea id="income-description" name="description" maxLength={500} rows={3} /></div>

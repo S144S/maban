@@ -14,6 +14,7 @@
 .management-hub > .management-plants-action { --management-action-bg: var(--scene-lime); }
 .management-hub > .management-reminders-action { --management-action-bg: var(--muted); }
 .management-hub > .management-purchases-action { --management-action-bg: var(--scene-blue); }
+.management-hub > .management-skilled-people-action { --management-action-bg: var(--card); }
 .management-hub > button { background: var(--management-action-bg); color: var(--foreground); }
 .management-hub > button:hover { background: var(--accent); color: var(--accent-foreground); }
 .management-hub > button:active { background: var(--secondary); color: var(--secondary-foreground); }

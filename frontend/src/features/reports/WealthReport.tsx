@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, LockKeyhole } from "lucide-react";
+import { RefreshCw, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/http";
+import { portfolioPath } from "../portfolio/api";
+import { PortfolioEntries } from "./PortfolioEntries";
 import { wealthMoney } from "./wealth-model";
 import { dateLabel, type Range } from "./model";
 
@@ -16,23 +18,25 @@ const names: Record<string, string> = { gold: "طلا", silver: "نقره", stoc
 const tone = (value: string | null) => value === null || Number(value) === 0 ? "neutral" : Number(value) > 0 ? "positive" : "negative";
 const direction = (value: string | null) => value === null || Number(value) === 0 ? "-" : Number(value) > 0 ? "↑" : "↓";
 
-export function WealthReport({ kind, range }: { kind: "investments" | "assets"; range: Range }) {
+export function WealthReport({ kind, range, familyId }: {
+  kind: "investments" | "assets"; range: Range; familyId: string;
+}) {
   const [data, setData] = useState<Wealth | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController(); setError(""); setData(null);
-    void api<Wealth>(`/${kind}/report?start=${range.start}&end=${range.end}`, { signal: controller.signal }).then(result => {
+    void api<Wealth>(portfolioPath(`/${kind}/report?start=${range.start}&end=${range.end}`, familyId), { signal: controller.signal }).then(result => {
       if (!controller.signal.aborted) setData(result);
     }).catch(err => { if (!controller.signal.aborted) setError(errorMessage(err)); });
     return () => controller.abort();
-  }, [kind, range.start, range.end, revision]);
+  }, [kind, range.start, range.end, familyId, revision]);
   if (error) return <div className="report-state" role="alert"><p>{error}</p><Button variant="outline" onClick={() => setRevision(n => n + 1)}>تلاش دوباره</Button></div>;
-  if (!data) return <p className="report-state" role="status">در حال آماده‌سازی گزارش شما…</p>;
+  if (!data) return <p className="report-state" role="status">در حال آماده‌سازی گزارش خانواده…</p>;
   const title = kind === "investments" ? "سرمایه‌ها" : "دارایی‌ها";
   return <>
     <section className="report-overview" aria-label={`خلاصهٔ ${title}`}>
-      <div className="report-section-head"><h2>{title}ی شما</h2><span className="wealth-private"><LockKeyhole size={14} aria-hidden="true" />شخصی</span></div>
+      <div className="report-section-head"><h2>{title}ی خانواده</h2><span className="wealth-private"><Users size={14} aria-hidden="true" />مشترک</span></div>
       <div className="report-net"><span>{data.unpriced_count ? "ارزش بخش دارای نرخ" : "ارزش در پایان بازه"}</span><strong><bdi>{wealthMoney(data.total_toman)}</bdi><small>تومان</small></strong>
         {data.unpriced_count > 0 && <p>{data.unpriced_count.toLocaleString("fa-IR")} مورد نرخ نداره و در ارزش محاسبه نشده.</p>}
         {!data.history_start ? <p>با اولین ثبت در صندوق، سابقهٔ ارزش شروع می‌شه.</p> : <p>شروع سابقه: {dateLabel(data.history_start)}</p>}
@@ -47,6 +51,7 @@ export function WealthReport({ kind, range }: { kind: "investments" | "assets"; 
     </section>
     <section className="report-card"><div className="report-section-head"><h2>روند ارزش {title}</h2></div><WealthChart days={data.daily} /></section>
     {data.groups.length > 0 && <section className="report-card"><div className="report-section-head"><h2>ترکیب {title}</h2></div><ul className="report-ranking">{data.groups.map(group => <li key={group.kind}><div><strong>{names[group.kind] ?? group.kind}</strong></div><p><bdi>{wealthMoney(group.total_toman)}</bdi> تومان{group.unpriced_count > 0 && <span>{group.unpriced_count.toLocaleString("fa-IR")} مورد بدون نرخ</span>}</p></li>)}</ul></section>}
+    <PortfolioEntries kind={kind} familyId={familyId} names={names} revision={revision} />
     <div className="report-actions"><Button variant="ghost" onClick={() => setRevision(n => n + 1)}><RefreshCw size={18} aria-hidden="true" />به‌روزرسانی</Button></div>
   </>;
 }

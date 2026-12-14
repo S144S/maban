@@ -4,7 +4,7 @@ export type Entry = { id: string; amount_toman: number; created_at: string; occu
 export type Report = { total_toman: string; count: number; previous_total_toman: string; previous_start: string; previous_end: string; start: string; end: string; daily: { date: string; total_toman: string; count: number }[]; groups: { key: string; name: string; total_toman: string; count: number }[]; entries: Entry[]; offset: number };
 export type Range = { start: string; end: string };
 export const money = (value: string | bigint | number) => BigInt(value).toLocaleString("fa-IR");
-export const labels: Record<string, string> = { salary: "حقوق", subsidy: "یارانه", voucher: "کالابرگ", gift: "هدیه", home: "خانه", groceries: "خرید روزمره", leisure: "تفریح", other: "سایر" };
+export const expenseLabels: Record<string, string> = { home: "خانه", groceries: "خرید روزمره", leisure: "تفریح", other: "سایر" };
 export const dateLabel = (value: string) => new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Tehran" }).format(new Date(`${value}T12:00:00+03:30`));
 export function shiftDay(day: string, offset: number) {
   const date = new Date(`${day}T12:00:00Z`);

@@ -22,6 +22,7 @@ class Investment(Base):
     )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(index=True)
+    family_id: Mapped[UUID | None] = mapped_column(index=True)
     kind: Mapped[str] = mapped_column(String(16))
     grams: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     symbol: Mapped[str | None] = mapped_column(String(40))
@@ -40,9 +41,11 @@ class InvestmentRate(Base):
         CheckConstraint("kind IN ('gold', 'stock', 'silver', 'crypto', 'currency', 'bond')", name="rate_kind"),
         CheckConstraint("unit_price_toman > 0 AND unit_price_toman <= 1000000000000", name="rate_price"),
         CheckConstraint("(kind IN ('gold', 'silver') AND symbol = '') OR (kind NOT IN ('gold', 'silver') AND length(trim(symbol)) > 0)", name="rate_symbol"),
+        CheckConstraint("scope_type IN ('personal', 'family')", name="rate_scope_type"),
         {"schema": "investments"},
     )
-    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    scope_type: Mapped[str] = mapped_column(String(8), primary_key=True)
+    scope_id: Mapped[UUID] = mapped_column(primary_key=True)
     kind: Mapped[str] = mapped_column(String(16), primary_key=True)
     symbol: Mapped[str] = mapped_column(String(40), primary_key=True)
     unit_price_toman: Mapped[int] = mapped_column(BigInteger)
@@ -51,8 +54,12 @@ class InvestmentRate(Base):
 
 class InvestmentSnapshot(Base):
     __tablename__ = "valuation_history"
-    __table_args__ = ({"schema": "investments"},)
+    __table_args__ = (
+        CheckConstraint("(user_id IS NULL) <> (family_id IS NULL)", name="valuation_scope"),
+        {"schema": "investments"},
+    )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    user_id: Mapped[UUID] = mapped_column(index=True)
+    user_id: Mapped[UUID | None] = mapped_column(index=True)
+    family_id: Mapped[UUID | None] = mapped_column(index=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     holdings: Mapped[list] = mapped_column(JSONB)

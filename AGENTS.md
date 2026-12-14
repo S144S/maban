@@ -4,6 +4,11 @@
 
 MaBan (مابان) is a web application for family financial management.
 
+The family creator and members with the spouse role have the same permissions
+within that family. Use the same authorization rule in the backend and frontend
+for family management. Income, expenses, investments, and assets belong to one
+family. Its creator and spouses manage the family portfolio.
+
 ## Architecture and Repository Structure
 
 MaBan uses a **modular monolith** architecture and is maintained in a **monorepo**.

@@ -28,6 +28,10 @@ def token_digest(token: str):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def active_family_exists(db: Session, family_id: UUID) -> bool:
+    return db.scalar(select(Family.id).where(Family.id == family_id, Family.archived_at.is_(None))) is not None
+
+
 def find_member_family(db, family_id, user_id, *, include_archived=False):
     query = select(Family).join(Membership).where(Family.id == family_id, Membership.user_id == user_id)
     if not include_archived:
@@ -91,15 +95,19 @@ class Families:
             raise FamilyError("خانواده پیدا نشد یا بهش دسترسی ندارین.", 404)
         return family
 
-    def require_owner(self, family_id, user_id, *, include_archived=False):
+    def require_manager(self, family_id, user_id, *, include_archived=False):
         family = self.require_member(family_id, user_id, include_archived=include_archived)
         if family.owner_id != user_id:
-            raise FamilyError("بخش مدیریت فقط برای سازندهٔ خانواده است.", 403)
+            relationship = self.db.scalar(select(Membership.relationship).where(
+                Membership.family_id == family_id, Membership.user_id == user_id,
+            ))
+            if relationship != "spouse":
+                raise FamilyError("مدیریت خانواده برای سازنده و همسره.", 403)
         return family
 
     def archive(self, family_id, user_id):
         lock(self.db, "family:" + str(family_id))
-        family = self.require_owner(family_id, user_id, include_archived=True)
+        family = self.require_manager(family_id, user_id, include_archived=True)
         if family.archived_at is None:
             family.archived_at = now()
 
@@ -124,7 +132,7 @@ class Families:
             "accepted"
             if invite.accepted_at
             else "revoked"
-            if invite.revoked_at
+            if invite.revoked_at or self.needs_spouse_reissue(invite)
             else "expired"
             if invite.expires_at <= now()
             else "pending"
@@ -136,9 +144,16 @@ class Families:
             "expires_at": invite.expires_at.isoformat(),
         }
 
+    @staticmethod
+    def needs_spouse_reissue(invite):
+        return invite.relationship == "spouse" and invite.accepted_at is None and not invite.manager_authorized
+
     def invite(self, family_id, user_id, relationship):
         lock(self.db, "family:" + str(family_id))
-        self.require_member(family_id, user_id)
+        if relationship == "spouse":
+            self.require_manager(family_id, user_id)
+        else:
+            self.require_member(family_id, user_id)
         recent = self.db.scalar(
             select(func.count())
             .select_from(Invitation)
@@ -156,6 +171,7 @@ class Families:
             family_id=family_id,
             token_hash=token_digest(token),
             relationship=relationship,
+            manager_authorized=relationship == "spouse",
             created_at=now(),
             expires_at=now() + timedelta(days=7),
         )
@@ -191,6 +207,8 @@ class Families:
         self.db.refresh(invite)
         if self.db.get(Family, invite.family_id).archived_at is not None:
             raise FamilyError("این خانواده بایگانی شده و لینک دعوت دیگه قابل استفاده نیست.", 410)
+        if self.needs_spouse_reissue(invite):
+            raise FamilyError("این لینک دعوت همسر معتبر نیست. از سازنده یا همسر لینک تازه بگیرین.", 410)
         if invite.revoked_at or invite.expires_at <= now():
             raise FamilyError("این دعوت لغو شده یا اعتبارش تموم شده؛ از سازنده لینک تازه بگیرین.", 410)
         return invite

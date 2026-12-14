@@ -5,15 +5,28 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.7.2`.
+Current development version: `7.2.0`.
 
 ### Added
+
+- Add revocable public links for contact cards, exposing name, specialty, and phone only.
+
+- Add a family contact directory for skilled service providers, with search, normalized phone numbers, and management access for the creator and spouse.
+
+- Add family-owned investments, assets, savings, valuation reports, and rates for the family creator and spouse.
+- **Breaking:** Investment and asset endpoints require a family ID. Before starting the updated backend, stop older application processes and apply the migration. Existing holdings move to the earliest family membership of the account that recorded them. Holdings from accounts with no family are assigned on first joining or creating one. Family valuation history starts at transfer. For matching investment rates, the newest recorded rate becomes the family rate.
+
+- Accept other, borrowing, and loan as family income sources and distinguish borrowed inflows in smart analysis.
 
 - Generate an on-demand family analysis for a selected period using shared income, expenses, budgets, accounts, prepaid wallet, and plant care data. Shopping lists and their items are excluded.
 
 - Add opt-in server-side text generation through Codex LB or an OpenAI-compatible Responses or Chat Completions endpoint. Switch providers at startup through configuration and verify the active provider with a CLI probe that sends a fixed synthetic Persian prompt.
 
 ### Changed
+
+- Give the family creator and spouse the same management permissions for transactions, accounts, expense categories, monthly limits, and family archiving.
+
+- **Breaking:** Only a family creator or spouse can issue a spouse invitation. Apply the database migration before starting the updated backend and reissue previously pending spouse links. Existing spouse memberships remain valid.
 
 - Use an expanded family-analysis prompt that prioritizes evidence, distinguishes financial concepts, and requests a concise Persian report.
 

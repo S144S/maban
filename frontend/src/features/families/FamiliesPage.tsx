@@ -11,6 +11,7 @@ import { api, ApiError, errorMessage } from "@/lib/http";
 import { ReferenceArtwork } from "../landing/ReferenceArtwork";
 import type { User } from "../auth/api";
 import { authHref } from "../auth/navigation";
+import { canManageFamily } from "./management-access";
 import { relationships, invitationStatus, type Family, type Member, type Invitation } from "./api";
 import "../auth/auth.css";
 import "../auth/account.css";
@@ -35,6 +36,7 @@ export function FamiliesPage({ user, isActive, onBack }: { user: User; isActive:
   const [modalError, setModalError] = useState("");
   const [link, setLink] = useState("");
   const [reload, setReload] = useState(0);
+  const canManage = detail?.family.id === selected && canManageFamily(detail.family, detail.members, user.id);
   const canCreate = !families.some(f => f.owner_id === user.id);
   const activeFamilyId = families.some(f => f.id === selected) ? selected : "";
   function report(err: unknown) {
@@ -120,7 +122,7 @@ export function FamiliesPage({ user, isActive, onBack }: { user: User; isActive:
             {detail?.family.id === family.id && <div className="family-card-members"><div className="family-section-heading"><h3>اعضای خانواده</h3></div>
           <ul className="family-members">{detail.members.map(member => <li key={member.user_id}><span className="family-avatar" aria-hidden="true">{Array.from(member.name)[0]}</span><div><strong>{member.name}{member.user_id === user.id ? " (شما)" : ""}</strong><p className="auth-hint">{member.user_id === detail.family.owner_id ? "سازندهٔ خانواده" : member.relationship ? relationships[member.relationship] : "عضو"}</p></div></li>)}</ul>
           <Button disabled={busy} onClick={() => open("invite")}><UserPlus size={18} aria-hidden="true" />دعوت عضو جدید</Button>
-          {family.owner_id === user.id && <Button ref={archiveOpener} variant="outline" disabled={busy} onClick={() => {
+          {canManage && <Button ref={archiveOpener} variant="outline" disabled={busy} onClick={() => {
             setModalError("");
             setMessage("");
             setFamilyToArchive(family);
@@ -163,9 +165,9 @@ export function FamiliesPage({ user, isActive, onBack }: { user: User; isActive:
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    <Dialog open={modal !== null} onOpenChange={value => { if (!busy && !value) setModal(null); }}><DialogContent className="family-sheet" dir="rtl" showCloseButton={!busy} onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}><DialogHeader><DialogTitle>{modal === "create" ? "ساخت خانواده" : "دعوت عضو جدید"}</DialogTitle><DialogDescription>{modal === "create" ? "یه نام برای خانواده انتخاب کنین. مدیریت حساب‌های خانواده با شماست." : "نسبت فرد دعوت‌شده با شما رو انتخاب کنین. همهٔ اعضا به امکانات خانواده دسترسی دارن؛ بخش مدیریت فقط برای سازنده است."}</DialogDescription></DialogHeader>
+    <Dialog open={modal !== null} onOpenChange={value => { if (!busy && !value) setModal(null); }}><DialogContent className="family-sheet" dir="rtl" showCloseButton={!busy} onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}><DialogHeader><DialogTitle>{modal === "create" ? "ساخت خانواده" : "دعوت عضو جدید"}</DialogTitle><DialogDescription>{modal === "create" ? "یه نام برای خانواده انتخاب کنین. مدیریت حساب‌های خانواده با شماست." : "نقش فرد دعوت‌شده در خانواده رو انتخاب کنین. سازنده و همسر می‌تونن برای نقش همسر دعوت بفرستن."}</DialogDescription></DialogHeader>
       {link ? <div className="auth-form"><p>لینک آماده‌ست؛ کپی کنین و برای فرد موردنظرتون بفرستین.</p><div className="auth-field"><label htmlFor="invitation-link">لینک دعوت</label><input id="invitation-link" value={link} readOnly dir="ltr" onFocus={e => e.target.select()} /></div><Button onClick={() => void perform(async () => { try { await navigator.clipboard.writeText(link); setMessage("لینک کپی شد."); } catch { setModalError("کپی خودکار انجام نشد؛ لینک رو انتخاب و دستی کپی کنین."); } }, true)} disabled={busy}><Copy size={18} aria-hidden="true" />کپی لینک دعوت</Button><p className="auth-hint">لینک فقط همین‌بار نمایش داده می‌شه. اگه گمش کردین، دعوت قبلی رو لغو و لینک تازه بسازین.</p>{message && <p role="status">{message}</p>}</div>
-      : <form onSubmit={submit} className="auth-form"><fieldset className="auth-fields" disabled={busy}>{modal === "create" ? <div className="auth-field"><label htmlFor="family-name">نام خانواده</label><input id="family-name" name="name" required maxLength={80} placeholder="مثلاً خانوادهٔ ما" /></div> : <><div className="auth-field"><label htmlFor="relationship">نسبت با شما</label><Select id="relationship" name="relationship" defaultValue="spouse" disabled={busy} options={Object.entries(relationships).map(([value, label]) => ({ value, label }))} /></div></>}<Button type="submit">{busy ? "در حال ذخیره…" : modal === "create" ? "ساخت خانواده" : "ساخت لینک دعوت"}</Button></fieldset></form>}
+      : <form onSubmit={submit} className="auth-form"><fieldset className="auth-fields" disabled={busy}>{modal === "create" ? <div className="auth-field"><label htmlFor="family-name">نام خانواده</label><input id="family-name" name="name" required maxLength={80} placeholder="مثلاً خانوادهٔ ما" /></div> : <><div className="auth-field"><label htmlFor="relationship">نقش در خانواده</label><Select id="relationship" name="relationship" disabled={busy} options={Object.entries(relationships).filter(([value]) => value !== "spouse" || canManage).map(([value, label]) => ({ value, label }))} /></div></>}<Button type="submit">{busy ? "در حال ذخیره…" : modal === "create" ? "ساخت خانواده" : "ساخت لینک دعوت"}</Button></fieldset></form>}
       {modalError && <p role="alert" className="auth-error">{modalError}</p>}
     </DialogContent></Dialog>
   </main>;

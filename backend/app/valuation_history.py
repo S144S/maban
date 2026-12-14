@@ -8,17 +8,17 @@ from sqlalchemy import select, text
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 
-def lock_history(db, namespace, user_id):
+def lock_history(db, namespace, scope):
     # Serialize each owner's mutations, including their before/after snapshots.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
-               {"key": f"{namespace}:{user_id}"})
+               {"key": f"{namespace}:family:{scope.family_id}"})
 
 
-def capture(db, model, user_id, holdings):
-    previous = db.scalar(select(model).where(model.user_id == user_id)
+def capture(db, model, scope, holdings):
+    previous = db.scalar(select(model).where(*scope.entries(model))
                          .order_by(model.recorded_at.desc(), model.id.desc()).limit(1))
     if previous is None or previous.holdings != holdings:
-        db.add(model(user_id=user_id, recorded_at=datetime.now(UTC), holdings=holdings))
+        db.add(model(family_id=scope.family_id, recorded_at=datetime.now(UTC), holdings=holdings))
         db.flush()
 
 
@@ -52,16 +52,16 @@ def effects(before, after):
     return price, flow
 
 
-def report_history(db, model, user_id, start, end):
+def report_history(db, model, scope, start, end):
     with localcontext() as context:
         context.prec = 80
-        return _report(db, model, user_id, start, end)
+        return _report(db, model, scope, start, end)
 
 
-def _report(db, model, user_id, start, end):
+def _report(db, model, scope, start, end):
     lower = datetime.combine(start, time.min, TEHRAN)
     upper = datetime.combine(end + timedelta(days=1), time.min, TEHRAN)
-    owned = select(model).where(model.user_id == user_id)
+    owned = select(model).where(*scope.entries(model))
     opening = db.scalar(owned.where(model.recorded_at < lower)
                         .order_by(model.recorded_at.desc(), model.id.desc()).limit(1))
     events = db.scalars(owned.where(model.recorded_at >= lower, model.recorded_at < upper)

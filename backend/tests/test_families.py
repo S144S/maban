@@ -196,7 +196,8 @@ def test_members_can_manage_invitations_without_access_tiers(client, app):
                            json={"relationship": "friend", "access": access}).status_code == 422
 
 
-def test_owner_archives_family_without_removing_records(client, app):
+@pytest.mark.parametrize("by_spouse", [False, True])
+def test_family_manager_archives_without_removing_records(client, app, by_spouse):
     from test_income import payload
 
     from app.families.public import is_member
@@ -213,17 +214,26 @@ def test_owner_archives_family_without_removing_records(client, app):
     invitation = invite(client, family_id)
     pending = invite(client, family_id)
 
-    with account(app, "09123456780")[0] as member, account(app, "09123456781")[0] as stranger:
+    with (
+        account(app, "09123456780")[0] as member,
+        account(app, "09123456781")[0] as stranger,
+        account(app, "09123456782")[0] as spouse,
+    ):
         assert accept(member, invitation["token"]).status_code == 200
+        assert accept(spouse, invite(client, family_id, "spouse")["token"]).status_code == 200
         other_family = create(member)
         assert member.post(path + "/archive").status_code == 403
         assert stranger.post(path + "/archive").status_code == 404
-        assert client.post(path + "/archive").status_code == 204
+        balance_before_archive = client.get(path + "/wallet").json()["balance_toman"]
+        manager = spouse if by_spouse else client
+        assert manager.post(path + "/archive").status_code == 204
         with app.state.sessions() as db:
             archived_at = db.get(Family, family).archived_at
             assert archived_at is not None
 
         assert client.post(path + "/archive").status_code == 204
+        assert spouse.post(path + "/archive").status_code == 204
+        assert spouse.get(path).status_code == 404
         assert client.get("/api/families").json()["families"] == []
         assert [row["id"] for row in member.get("/api/families").json()["families"]] == [other_family]
         for suffix in ("", "/invitations", "/income", "/wallet"):
@@ -240,7 +250,7 @@ def test_owner_archives_family_without_removing_records(client, app):
         with app.state.sessions.begin() as db:
             assert db.get(Family, family).archived_at == archived_at
             assert db.scalar(select(IncomeEntry.family_id)) == family
-            assert db.get(Wallet, family).balance_toman == 10000
+            assert db.get(Wallet, family).balance_toman == balance_before_archive
             assert db.get(SignupGift, owner_id).family_id == family
             assert db.scalar(select(Membership.id).where(Membership.family_id == family,
                                                           Membership.user_id == owner_id))
@@ -277,6 +287,7 @@ def test_access_migration_preserves_members_and_pending_invites(client, app):
     family_id = create(client)
     first = invite(client, family_id)
     pending = invite(client, family_id)
+    old_spouse = invite(client, family_id, "spouse")
     with account(app, "09123456780")[0] as member, account(app, "09123456781")[0] as newcomer:
         assert accept(member, first["token"]).status_code == 200
         config = Config("alembic.ini")
@@ -289,6 +300,32 @@ def test_access_migration_preserves_members_and_pending_invites(client, app):
         assert len(member.get(f"/api/families/{family_id}").json()["members"]) == 2
         assert member.post(f"/api/families/{family_id}/income", json=payload(owner)).status_code == 201
         assert location(member, family_id).status_code == 403
+        assert member.post(f"/api/families/{family_id}/invitations", json={"relationship": "spouse"}).status_code == 403
+        assert accept(newcomer, old_spouse["token"]).status_code == 410
         assert accept(newcomer, pending["token"]).status_code == 200
         assert newcomer.post(f"/api/families/{family_id}/income", json=payload(owner)).status_code == 201
         assert location(newcomer, family_id).status_code == 403
+
+
+def test_spouse_can_manage_accounts_categories_and_spouse_invitations(client, app):
+    from test_expense_categories import category
+    from test_money_locations import location
+
+    register(client)
+    family = create(client)
+    with account(app, "09123456783")[0] as other, account(app, "09123456780")[0] as spouse:
+        unrelated = create(other)
+        assert accept(spouse, invite(client, family, "spouse")["token"]).status_code == 200
+        assert invite(spouse, family, "spouse")["invitation"]["status"] == "pending"
+        assert location(spouse, unrelated).status_code == 404
+        account_response = location(spouse, family)
+        assert account_response.status_code == 201
+        path = f"/api/families/{family}/money-locations/{account_response.json()['location']['id']}"
+        assert spouse.patch(path, json={"name": "پول نقد"}).status_code == 200
+        assert spouse.delete(path).status_code == 204
+        category_response = category(spouse, family)
+        assert category_response.status_code == 201
+        path = f"/api/families/{family}/expenses/categories/{category_response.json()['category']['id']}"
+        assert spouse.patch(path, json={"name": "سفر", "icon": "plane"}).status_code == 200
+        assert spouse.put(path + "/monthly-limit", json={"monthly_limit_toman": 2000}).status_code == 200
+        assert spouse.delete(path).status_code == 204

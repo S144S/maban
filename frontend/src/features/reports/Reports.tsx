@@ -10,13 +10,14 @@ import { WealthReport } from "./WealthReport";
 import { CashflowChart } from "./CashflowChart";
 import { TransactionDialog } from "./TransactionDialog";
 import { TransactionActions } from "./TransactionActions";
-import { change, dateLabel, downloadDaily, labels, money, presetRange, share, type Entry, type Range, type Report } from "./model";
+import { incomeSourceLabels } from "../income/sources";
+import { change, dateLabel, downloadDaily, expenseLabels, money, presetRange, share, type Entry, type Range, type Report } from "./model";
 import "./reports.css";
 
 const reportTabs = [{ id: "cashflow", label: "دخل‌وخرج" }, { id: "investments", label: "سرمایه" }, { id: "assets", label: "دارایی" }] as const;
 
-export function Reports({ userId, analysis, onOpenAnalysis, onBack }: {
-  userId: string; analysis: boolean; onOpenAnalysis: () => void; onBack: () => void;
+export function Reports({ userId, managedFamilyId, portfolioLoading, analysis, onOpenAnalysis, onBack }: {
+  userId: string; managedFamilyId: string | null; portfolioLoading: boolean; analysis: boolean; onOpenAnalysis: () => void; onBack: () => void;
 }) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [section, setSection] = useState<"cashflow" | "investments" | "assets">("cashflow");
@@ -52,7 +53,7 @@ export function Reports({ userId, analysis, onOpenAnalysis, onBack }: {
     </div>
     <div role="tabpanel" id={`report-panel-${section}`} aria-labelledby={`report-tab-${section}`} tabIndex={0} className="report-panel">
       <ReportRangeFilter period={period} onChange={setPeriod} />
-      {section !== "cashflow" ? <WealthReport key={`${section}:${range.start}:${range.end}`} kind={section} range={range} /> : error ? <div className="report-state" role="alert"><p>{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !families ? <p className="report-state" role="status">در حال دریافت خانواده‌ها…</p> : !family ? <div className="report-state"><Users size={32} aria-hidden="true" /><h2>گزارش از اولین ثبت شروع می‌شه</h2><p>یه خانواده بسازین یا به خانواده‌تون بپیوندین تا دخل‌وخرج رو اینجا ببینین.</p><Button asChild><a href="/families">رفتن به خانواده</a></Button></div> : <ReportContent key={`${family.id}:${range.start}:${range.end}`} familyId={family.id} userId={userId} isOwner={family.owner_id === userId} range={range} />}
+      {section !== "cashflow" ? (portfolioLoading ? <p className="report-state" role="status">در حال بررسی صندوق…</p> : managedFamilyId ? <WealthReport key={`${managedFamilyId}:${section}:${range.start}:${range.end}`} kind={section} range={range} familyId={managedFamilyId} /> : <p className="report-state">گزارش سرمایه و دارایی برای سازنده و همسر خانواده در دسترسه.</p>) : error ? <div className="report-state" role="alert"><p>{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !families ? <p className="report-state" role="status">در حال دریافت خانواده‌ها…</p> : !family ? <div className="report-state"><Users size={32} aria-hidden="true" /><h2>گزارش از اولین ثبت شروع می‌شه</h2><p>یه خانواده بسازین یا به خانواده‌تون بپیوندین تا دخل‌وخرج رو اینجا ببینین.</p><Button asChild><a href="/families">رفتن به خانواده</a></Button></div> : <ReportContent key={`${family.id}:${range.start}:${range.end}`} familyId={family.id} userId={userId} canManage={family.id === managedFamilyId} range={range} />}
     </div>
   </div>;
 }
@@ -60,7 +61,7 @@ export function Reports({ userId, analysis, onOpenAnalysis, onBack }: {
 const TRANSACTIONS_PAGE_SIZE = 5;
 const transactionDate = new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran" });
 
-function ReportContent({ familyId, userId, isOwner, range }: { familyId: string; userId: string; isOwner: boolean; range: Range }) {
+function ReportContent({ familyId, userId, canManage, range }: { familyId: string; userId: string; canManage: boolean; range: Range }) {
   const [data, setData] = useState<{ income: Report; expense: Report } | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -114,7 +115,7 @@ function ReportContent({ familyId, userId, isOwner, range }: { familyId: string;
       </div>
     </section>
     <section className="report-card" aria-labelledby="report-trend-title"><div className="report-section-head"><h2 id="report-trend-title">روند دخل و خرج</h2><ChartNoAxesCombined size={20} aria-hidden="true" /></div><CashflowChart income={income} expense={expense} /></section>
-    <div className="report-breakdowns"><Breakdown report={expense} title="پول‌ها کجا خرج شده؟" empty="در این بازه خرجی ثبت نشده." /><Breakdown report={income} title="دخل از کجا بوده؟" empty="در این بازه دخلی ثبت نشده." /></div>
+    <div className="report-breakdowns"><Breakdown report={expense} labels={expenseLabels} title="پول‌ها کجا خرج شده؟" empty="در این بازه خرجی ثبت نشده." /><Breakdown report={income} labels={incomeSourceLabels} title="دخل از کجا بوده؟" empty="در این بازه دخلی ثبت نشده." /></div>
     <details className="report-card report-transactions" aria-busy={refreshing}>
       <summary ref={transactionSummary}><h2>تراکنش‌ها</h2><ChevronDown size={20} aria-hidden="true" /></summary>
       <div className="report-transactions-body">
@@ -128,10 +129,10 @@ function ReportContent({ familyId, userId, isOwner, range }: { familyId: string;
           {ledger.entries.slice(0, TRANSACTIONS_PAGE_SIZE).map(row => {
             const category = row.category_name ?? row.title;
             const name = kind === "income"
-              ? labels[row.source ?? ""] ?? row.source
+              ? incomeSourceLabels[row.source ?? ""] ?? row.source
               : row.title && row.title !== "خرج" ? row.title : category;
             const date = row.occurred_at ?? row.created_at;
-            const editable = row.version !== undefined && (isOwner || row.created_by === userId);
+            const editable = row.version !== undefined && (canManage || row.created_by === userId);
             return <li key={row.id}>
               <span className="report-ledger-icon">{kind === "income" ? <ArrowDownLeft size={18} aria-hidden="true" /> : <ArrowUpLeft size={18} aria-hidden="true" />}</span>
               <div><strong>{name}</strong><time dateTime={date}>{transactionDate.format(new Date(date))}</time>
@@ -166,7 +167,7 @@ function ReportContent({ familyId, userId, isOwner, range }: { familyId: string;
   </>;
 }
 
-function Breakdown({ report, title, empty }: { report: Report; title: string; empty: string }) {
+function Breakdown({ report, labels, title, empty }: { report: Report; labels: Record<string, string>; title: string; empty: string }) {
   const [expanded, setExpanded] = useState(false);
   const groups = expanded ? report.groups : report.groups.slice(0, 5);
   return <section className="report-card"><div className="report-section-head"><h2>{title}</h2><span>{report.groups.length.toLocaleString("fa-IR")} دسته</span></div>{groups.length === 0 ? <p className="report-empty">{empty}</p> : <ul className="report-ranking">{groups.map((group, i) => {

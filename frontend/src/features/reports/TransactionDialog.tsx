@@ -10,9 +10,9 @@ import { parseAmount } from "../dashboard/model";
 import type { ExpenseCategory } from "../expenses/CategoryField";
 import type { Member } from "../families/api";
 import type { MoneyLocation } from "../money-locations/LocationField";
-import { labels, money, type Entry } from "./model";
+import { incomeSourceLabels, incomeSources } from "../income/sources";
+import { money, type Entry } from "./model";
 
-const incomeSources = ["salary", "subsidy", "voucher", "gift"].map(value => ({ value, label: labels[value] }));
 const NO_ACCOUNT = "none";
 
 type EditOptions = {
@@ -43,7 +43,7 @@ export function TransactionDialog({ action, familyId, kind, row, onCancel, onSav
   const cancelButton = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const occurred = reminderDateFields(row.occurred_at ?? row.created_at);
-  const name = expense ? row.title : labels[row.source ?? ""];
+  const name = expense ? row.title : incomeSourceLabels[row.source ?? ""];
 
   useEffect(() => {
     if (deleting) return;
