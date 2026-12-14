@@ -5,9 +5,11 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `1.23.0`.
+Current development version: `1.24.0`.
 
 ### Added
+
+- Open and page through transactions for an income source or expense category directly from the family report breakdown.
 
 - Create, share, and disable public links that open a responsive business card with floral detailing, a specialty icon, a tap-to-call number, and a logo linked to the MaBan homepage.
 

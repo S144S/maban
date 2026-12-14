@@ -34,10 +34,11 @@ def create_income(family_id: UUID, data: CreateIncome, current: CurrentUser, ser
 
 @router.get("/report")
 def report(family_id: UUID, start: date, end: date, current: CurrentUser, service: Service,
-           offset: Annotated[int, Query(ge=0, le=1000000)] = 0):
+           offset: Annotated[int, Query(ge=0, le=1000000)] = 0,
+           group_key: Annotated[str | None, Query(min_length=1, max_length=36)] = None):
     if not 0 <= (end - start).days < 366 or start.year < 2000 or end.year > 2100:
         raise HTTPException(status_code=422, detail="بازهٔ گزارش باید بین ۱ تا ۳۶۶ روز باشه.")
-    return service.report(family_id, current.id, start, end, offset)
+    return service.report(family_id, current.id, start, end, offset, group_key=group_key)
 
 
 @router.put("/{entry_id}")

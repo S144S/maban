@@ -61,10 +61,14 @@ def set_category_monthly_limit(family_id: UUID, category_id: UUID, data: SetCate
 
 @router.get("/report")
 def report(family_id: UUID, start: date, end: date, current: CurrentUser, service: Service,
-           offset: Annotated[int, Query(ge=0, le=1000000)] = 0):
+           offset: Annotated[int, Query(ge=0, le=1000000)] = 0,
+           group_key: Annotated[str | None, Query(min_length=1, max_length=36)] = None,
+           group_name: Annotated[str | None, Query(min_length=1, max_length=80)] = None):
     if not 0 <= (end - start).days < 366 or start.year < 2000 or end.year > 2100:
         raise HTTPException(status_code=422, detail="بازهٔ گزارش باید بین ۱ تا ۳۶۶ روز باشه.")
-    return service.report(family_id, current.id, start, end, offset)
+    if group_name is not None and group_key is None:
+        raise HTTPException(status_code=422, detail="برای فیلتر نام دسته، شناسهٔ دسته رو هم بفرستین.")
+    return service.report(family_id, current.id, start, end, offset, group_key=group_key, group_name=group_name)
 
 
 @router.put("/{entry_id}")
