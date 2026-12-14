@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.ai_engine.bootstrap import open_ai_engine
 from app.assets.bootstrap import install as install_assets
+from app.assets.public import assign_legacy_assets
 from app.config import Settings
 from app.database import database
 from app.expenses.bootstrap import install as install_expenses
@@ -14,13 +15,21 @@ from app.families.bootstrap import install as install_families
 from app.family_analysis.bootstrap import install as install_family_analysis
 from app.income.bootstrap import install as install_income
 from app.investments.bootstrap import install as install_investments
+from app.investments.public import assign_legacy_investments
 from app.money_locations.bootstrap import install as install_locations
 from app.plants.bootstrap import install as install_plants
 from app.reminders.bootstrap import install as install_reminders
 from app.shopping.bootstrap import install as install_shopping
+from app.skilled_people.bootstrap import install as install_skilled_people
 from app.users.bootstrap import install
 from app.wallets.bootstrap import install as install_wallets
 from app.wallets.public import claim_signup_gift, register_signup_gift
+
+
+def on_family_member_joined(db, user_id, family_id):
+    claim_signup_gift(db, user_id, family_id)
+    assign_legacy_assets(db, user_id, family_id)
+    assign_legacy_investments(db, user_id, family_id)
 
 
 def create_app(settings: Settings | None = None):
@@ -40,7 +49,7 @@ def create_app(settings: Settings | None = None):
     app.state.settings, app.state.engine, app.state.sessions = settings, engine, sessions
     # Compose transactional domain hooks without circular module dependencies.
     app.state.on_user_registered = register_signup_gift
-    app.state.on_family_member_joined = claim_signup_gift
+    app.state.on_family_member_joined = on_family_member_joined
     install(app, settings)
     install_wallets(app)
     install_families(app)
@@ -52,6 +61,7 @@ def create_app(settings: Settings | None = None):
     install_reminders(app)
     install_plants(app)
     install_shopping(app)
+    install_skilled_people(app)
     install_family_analysis(app)
 
     @app.middleware("http")

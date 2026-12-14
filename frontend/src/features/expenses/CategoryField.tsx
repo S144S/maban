@@ -25,6 +25,6 @@ export function CategoryField({ familyId, disabled, optional = false }: { family
       <input type="radio" name="category_id" value={item.id} defaultChecked={!optional && item.is_default} required={!optional} />
       <span className="expense-category-chip"><CategoryIcon name={item.icon} /><span>{item.name}</span></span>
     </label>)}</div>}
-    {loading ? <p role="status">در حال دریافت دسته‌بندی‌ها…</p> : error ? <div role="alert"><p className="dash-error">{error}</p><Button type="button" variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !items.length && <p>هنوز دسته‌بندی خرجی ندارین. سازندهٔ خانواده می‌تونه از <a className="underline" href={`/dashboard?page=budgets&family=${encodeURIComponent(familyId)}`}>مدیریت</a> دسته‌بندی اضافه کنه.</p>}
+    {loading ? <p role="status">در حال دریافت دسته‌بندی‌ها…</p> : error ? <div role="alert"><p className="dash-error">{error}</p><Button type="button" variant="outline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</Button></div> : !items.length && <p>هنوز دسته‌بندی خرجی ندارین. سازنده یا همسر می‌تونه از <a className="underline" href={`/dashboard?page=budgets&family=${encodeURIComponent(familyId)}`}>مدیریت</a> دسته‌بندی اضافه کنه.</p>}
   </fieldset>;
 }

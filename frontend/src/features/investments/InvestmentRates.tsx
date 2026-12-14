@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/ui/money-input";
 import { api, errorMessage } from "@/lib/http";
+import { portfolioPath } from "../portfolio/api";
 import { parseAmount } from "../dashboard/model";
 import "./rates.css";
 
@@ -13,24 +14,24 @@ const kinds = {
 type InvestmentRate = { kind: keyof typeof kinds; symbol: string; unit_price_toman: number | null };
 type AssetRate = { id: string; kind: "house" | "land" | "car"; title: string | null; location: string | null; brand: string | null; model: string | null; manufacture_year: number | null; unit_price_toman: number | null };
 type Rate = { key: string; label: string; unit: string; unit_price_toman: number | null; path: string; identity: object; metal?: boolean };
-async function loadRates(signal: AbortSignal): Promise<Rate[]> {
+async function loadRates(familyId: string, signal: AbortSignal): Promise<Rate[]> {
   const [investments, assets] = await Promise.all([
-    api<{ entries: InvestmentRate[] }>("/investments/rates", { signal }),
-    api<{ entries: AssetRate[] }>("/assets/rates", { signal }),
+    api<{ entries: InvestmentRate[] }>(portfolioPath("/investments/rates", familyId), { signal }),
+    api<{ entries: AssetRate[] }>(portfolioPath("/assets/rates", familyId), { signal }),
   ]);
   return [
     ...investments.entries.map(rate => ({
       key: `${rate.kind}:${rate.symbol}`,
       label: rate.kind === "gold" ? "نرخ روز هر گرم طلا" : rate.kind === "stock" ? `نرخ هر واحد سهم از ${rate.symbol}` : `نرخ هر ${kinds[rate.kind].unit} ${rate.symbol || kinds[rate.kind].label}`,
       unit: kinds[rate.kind].unit, unit_price_toman: rate.unit_price_toman,
-      path: "/investments/rates", identity: { kind: rate.kind, symbol: rate.symbol },
+      path: portfolioPath("/investments/rates", familyId), identity: { kind: rate.kind, symbol: rate.symbol },
       metal: rate.kind === "gold" || rate.kind === "silver",
     })),
     ...assets.entries.map(rate => ({
       key: rate.id,
       label: rate.kind === "car" ? `قیمت روز خودرو ${[rate.brand, rate.model, rate.manufacture_year?.toLocaleString("fa-IR", { useGrouping: false })].filter(Boolean).join(" ")}` : `نرخ هر مترمربع ${rate.kind === "land" ? "زمین" : "خانه"} واقع در ${rate.location} (${rate.title})`,
       unit: rate.kind === "car" ? "خودرو" : "مترمربع", unit_price_toman: rate.unit_price_toman,
-      path: `/assets/rates/${rate.id}`, identity: {},
+      path: portfolioPath(`/assets/rates/${rate.id}`, familyId), identity: {},
     })),
   ];
 }
@@ -77,18 +78,18 @@ function RateRow({ rate }: { rate: Rate }) {
   </li>;
 }
 
-export function InvestmentRates() {
+export function InvestmentRates({ familyId }: { familyId: string }) {
   const [data, setData] = useState<Rate[] | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     setError("");
-    void loadRates(controller.signal).then(result => {
+    void loadRates(familyId, controller.signal).then(result => {
       if (!controller.signal.aborted) setData(result);
     }).catch(err => { if (!controller.signal.aborted) setError(errorMessage(err)); });
     return () => controller.abort();
-  }, [revision]);
+  }, [familyId, revision]);
   if (error) return <div className="management-body" role="alert"><p className="dash-error">{error}</p><Button variant="outline" onClick={() => setRevision(n => n + 1)}>تلاش دوباره</Button></div>;
   if (!data) return <p className="management-body" role="status">در حال دریافت نرخ‌نامه…</p>;
   return <div className="management-body investment-rates">

@@ -1,8 +1,7 @@
 from decimal import Decimal
 from uuid import uuid4
 
-from test_families import account
-from test_users import register
+from test_family_portfolios import portfolio_account, register_portfolio
 
 
 def add(client, **fields):
@@ -15,7 +14,7 @@ def test_rates_ownership_validation_and_purchase_preservation(client, app):
     url = "/api/investments/rates"
     assert client.get(url).status_code == 401
     assert client.put(url, json={"kind": "gold", "unit_price_toman": 100}).status_code == 401
-    register(client)
+    register_portfolio(client)
     assert client.get(url).json()["entries"] == []
     assert client.put(url, json={"kind": "gold", "unit_price_toman": 100}).status_code == 409
     add(client, kind="gold", grams="2.125", total_price_toman=100)
@@ -24,7 +23,7 @@ def test_rates_ownership_validation_and_purchase_preservation(client, app):
     result = client.put(url, json={"kind": "gold", "unit_price_toman": 200}).json()
     assert Decimal(result["summary"]["total_toman"]) == Decimal(425)
     assert result["entries"][0]["updated_at"]
-    other, _ = account(app, "09123456780")
+    other, _ = portfolio_account(app, "09123456780")
     with other:
         assert other.get(url).json()["entries"] == []
         assert other.put(url, json={"kind": "gold", "unit_price_toman": None}).status_code == 409
@@ -49,7 +48,7 @@ def test_rates_ownership_validation_and_purchase_preservation(client, app):
 
 
 def test_all_kinds_exact_aggregation_and_symbol_boundaries(client):
-    register(client)
+    register_portfolio(client)
     cases = [("gold", "", {"grams": "2.125"}, "21250"),
              ("silver", "", {"grams": "2.125"}, "21250"),
              ("stock", "فولاد", {"shares": 10}, "100000"),

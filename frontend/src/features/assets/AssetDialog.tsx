@@ -1,3 +1,4 @@
+import { portfolioPath } from "../portfolio/api";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useRef, useState, type FormEvent } from "react";
 import { Gem } from "lucide-react";
@@ -10,7 +11,10 @@ import { parseAmount } from "../dashboard/model";
 const kinds = [{ value: "house", label: "خانه" }, { value: "car", label: "خودرو" }, { value: "land", label: "زمین" }, { value: "savings", label: "پس‌انداز" }];
 const digits = (value: string) => value.trim().replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/٫/g, ".");
 
-export function AssetDialog({ onSaved }: { onSaved: (message: string) => void }) {
+export function AssetDialog({ familyId, onSaved }: {
+  familyId: string;
+  onSaved: (message: string) => void;
+}) {
   const [kind, setKind] = useState("house");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,12 +55,12 @@ export function AssetDialog({ onSaved }: { onSaved: (message: string) => void })
       details[kind === "car" ? "purchase_price_toman" : "price_per_sqm_toman"] = price;
     }
     const payload = { kind, ...details, description: text("description") || null };
-    const fingerprint = JSON.stringify(payload);
+    const fingerprint = JSON.stringify({ payload, familyId });
     if (request.current.fingerprint !== fingerprint) request.current = { fingerprint, id: crypto.randomUUID() };
     pending.current = true; setBusy(true); setError("");
     try {
-      await api("/assets", { method: "POST", body: { ...payload, request_id: request.current.id } });
-      setOpen(false); onSaved(kind === "savings" ? "پس‌انداز به صندوق دارایی اضافه شد." : "دارایی به صندوق شما اضافه شد.");
+      await api(portfolioPath("/assets", familyId), { method: "POST", body: { ...payload, request_id: request.current.id } });
+      setOpen(false); onSaved(kind === "savings" ? "پس‌انداز به صندوق دارایی اضافه شد." : "دارایی ثبت شد.");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) window.location.replace("/login");
       setError(errorMessage(err));
@@ -69,7 +73,7 @@ export function AssetDialog({ onSaved }: { onSaved: (message: string) => void })
   }}>
     <DialogTrigger asChild><Button className="home-action home-action-assets" size="lg" variant="outline"><Gem aria-hidden="true" /><span>دارایی‌ها</span></Button></DialogTrigger>
     <DialogContent dir="rtl" showCloseButton={!busy} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onInteractOutside={event => { if (busy) event.preventDefault(); }}>
-      <DialogHeader><DialogTitle>صندوق دارایی</DialogTitle><DialogDescription>برای خودتون ثبت می‌شه و موجودی خانواده رو تغییر نمی‌ده.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>صندوق دارایی</DialogTitle><DialogDescription>سازنده و همسر در این خانواده این ثبت رو می‌بینن.</DialogDescription></DialogHeader>
       <form onSubmit={submit}><fieldset className="dash-form" disabled={busy} aria-describedby={error ? "asset-error" : undefined}>
         <label htmlFor="asset-kind">نوع دارایی<Select id="asset-kind" value={kind} options={kinds} disabled={busy} onValueChange={value => { setKind(value); setError(""); }} /></label>
         <div key={kind} className="dash-form">

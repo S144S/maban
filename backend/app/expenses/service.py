@@ -12,7 +12,7 @@ from app.expenses.models import ExpenseCategory, ExpenseEntry
 
 class FamilyAccess(Protocol):
     def authorize(self, family_id: UUID, user_id: UUID) -> None: ...
-    def require_owner(self, family_id: UUID, user_id: UUID) -> None: ...
+    def require_manager(self, family_id: UUID, user_id: UUID) -> None: ...
     def require_member(self, family_id: UUID, member_id: UUID) -> None: ...
 
 
@@ -102,7 +102,7 @@ class Expense:
         if row is None:
             raise ExpenseError("تراکنش پیدا نشد.", 404)
         if row.created_by != user_id:
-            self.access.require_owner(family_id, user_id)
+            self.access.require_manager(family_id, user_id)
         return row
 
     def update(self, family_id, user_id, entry_id, data):
@@ -169,7 +169,7 @@ class Expense:
         return {"categories": [self.category_view(row) for row in rows]}
 
     def create_category(self, family_id, user_id, data):
-        self.access.require_owner(family_id, user_id)
+        self.access.require_manager(family_id, user_id)
         self.lock_categories(family_id)
         self.ensure_default(family_id, user_id)
         self.db.execute(insert(ExpenseCategory).values(
@@ -200,7 +200,7 @@ class Expense:
         return row
 
     def editable_category(self, family_id, user_id, category_id):
-        self.access.require_owner(family_id, user_id)
+        self.access.require_manager(family_id, user_id)
         self.lock_categories(family_id)
         row = self.db.scalar(select(ExpenseCategory).where(
             ExpenseCategory.family_id == family_id, ExpenseCategory.id == category_id))
@@ -236,7 +236,7 @@ class Expense:
         self.db.flush()
 
     def set_category_monthly_limit(self, family_id, user_id, category_id, data):
-        self.access.require_owner(family_id, user_id)
+        self.access.require_manager(family_id, user_id)
         self.lock_categories(family_id)
         row = self.db.scalar(select(ExpenseCategory).where(
             ExpenseCategory.family_id == family_id, ExpenseCategory.id == category_id))
@@ -249,13 +249,19 @@ class Expense:
         return self.category_view(row)
 
 
-    def report(self, family_id, user_id, start, end, offset):
+    def report(self, family_id, user_id, start, end, offset, *, group_key=None, group_name=None):
         self.access.authorize(family_id, user_id)
         zone = ZoneInfo("Asia/Tehran")
         since = datetime.combine(start, time.min, zone)
         until = datetime.combine(end + timedelta(days=1), time.min, zone)
         previous = since - (until - since)
         scope = (ExpenseEntry.family_id == family_id, ExpenseEntry.deleted_at.is_(None))
+        category_name = func.coalesce(ExpenseEntry.category_name, ExpenseEntry.category)
+        category_key = func.coalesce(cast(ExpenseEntry.category_id, String), ExpenseEntry.category)
+        if group_key is not None:
+            scope += (category_key == group_key,)
+        if group_name is not None:
+            scope += (category_name == group_name,)
         occurred_at = func.coalesce(ExpenseEntry.occurred_at, ExpenseEntry.created_at)
         period = (*scope, occurred_at >= since, occurred_at < until)
         count, total = self.db.execute(select(func.count(), func.coalesce(func.sum(ExpenseEntry.amount_toman), 0))
@@ -265,11 +271,9 @@ class Expense:
         day = func.date(func.timezone("Asia/Tehran", occurred_at))
         daily = self.db.execute(select(day, func.sum(ExpenseEntry.amount_toman), func.count())
             .where(*period).group_by(day).order_by(day)).all()
-        group_name = func.coalesce(ExpenseEntry.category_name, ExpenseEntry.category)
-        group_key = func.coalesce(cast(ExpenseEntry.category_id, String), ExpenseEntry.category)
-        groups = self.db.execute(select(group_key, group_name, func.sum(ExpenseEntry.amount_toman), func.count())
-            .where(*period).group_by(group_key, group_name)
-            .order_by(func.sum(ExpenseEntry.amount_toman).desc(), group_key)).all()
+        groups = self.db.execute(select(category_key, category_name, func.sum(ExpenseEntry.amount_toman), func.count())
+            .where(*period).group_by(category_key, category_name)
+            .order_by(func.sum(ExpenseEntry.amount_toman).desc(), category_key)).all()
         rows = self.db.scalars(select(ExpenseEntry).where(*period)
             .order_by(occurred_at.desc(), ExpenseEntry.id.desc()).offset(offset).limit(20)).all()
         return {"total_toman": str(total), "count": count, "previous_total_toman": str(previous_total),

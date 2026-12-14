@@ -49,6 +49,7 @@ class Invitation(Base):
     family_id: Mapped[UUID] = mapped_column(ForeignKey("families.families.id", ondelete="CASCADE"))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     relationship: Mapped[str] = mapped_column(String(10))
+    manager_authorized: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

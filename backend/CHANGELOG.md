@@ -5,7 +5,28 @@ and independent Semantic Versioning.
 
 ## [Unreleased]
 
-Current development version: `5.7.2`.
+Current development version: `7.3.0`.
+
+## [7.3.0] - 2026-12-14
+
+### Added
+
+- Filter family income and expense reports by source or expense category, including historical expense labels and paginated entries.
+
+- Add revocable public links for contact cards, exposing name, specialty, and phone only.
+
+- Add a family contact directory for skilled service providers, with search, normalized phone numbers, and management access for the creator and spouse.
+
+- Add family-owned investments, assets, savings, valuation reports, and rates for the family creator and spouse.
+- **Breaking:** Investment and asset endpoints require a family ID. Before starting the updated backend, stop older application processes and apply the migration. Existing holdings move to the earliest family membership of the account that recorded them. Holdings from accounts with no family are assigned on first joining or creating one. Family valuation history starts at transfer. For matching investment rates, the newest recorded rate becomes the family rate.
+
+- Accept other, borrowing, and loan as family income sources and distinguish borrowed inflows in smart analysis.
+
+### Changed
+
+- Give the family creator and spouse the same management permissions for transactions, accounts, expense categories, monthly limits, and family archiving.
+
+- **Breaking:** Only a family creator or spouse can issue a spouse invitation. Apply the database migration before starting the updated backend and reissue previously pending spouse links. Existing spouse memberships remain valid.
 
 ## [5.7.2] - 2026-12-08
 

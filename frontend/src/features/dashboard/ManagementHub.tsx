@@ -1,4 +1,4 @@
-import { Users, Wallet, Sprout, Bell, ShoppingBasket } from "lucide-react";
+import { Users, Wallet, Sprout, Bell, ShoppingBasket, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Destination } from "@/components/BottomNavigation";
 
@@ -11,6 +11,7 @@ export function ManagementHub({ onNavigate }: { onNavigate: (page: Destination) 
       <Button variant="outline" className="management-plants-action" onClick={() => onNavigate("plants")}><Sprout aria-hidden="true" />گیاهان</Button>
       <Button variant="outline" className="management-reminders-action" onClick={() => onNavigate("reminders")}><Bell aria-hidden="true" />یادآورها</Button>
       <Button variant="outline" className="management-purchases-action" onClick={() => onNavigate("purchases")}><ShoppingBasket aria-hidden="true" />خریدهای خونه</Button>
+      <Button variant="outline" className="management-skilled-people-action" onClick={() => onNavigate("skilled-people")}><Wrench aria-hidden="true" />آدمای کاربلد</Button>
     </div>
   </>;
 }

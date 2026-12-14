@@ -3,7 +3,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PersianDatePicker } from "@/components/ui/persian-date-picker";
 import { parseReminderDate, reminderDateFields } from "@/lib/persian-date";
 import { CategoryField } from "../expenses/CategoryField";
-import { PersonalFundValue } from "./PersonalFundValue";
+import { FamilyFundValue } from "./FamilyFundValue";
 import { WalletBalanceAmount } from "./WalletBalanceAmount";
 import { AssetDialog } from "../assets/AssetDialog";
 import { InvestmentDialog } from "../investments/InvestmentDialog";
@@ -16,10 +16,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { api, ApiError, errorMessage } from "@/lib/http";
 import type { Family, Member } from "../families/api";
 import { parseAmount } from "./model";
+import { incomeSources } from "../income/sources";
 import { RecentTransactions } from "./RecentTransactions";
 import { recentTransactions, type IncomeEntry, type ExpenseEntry, type RecentTransaction } from "./recent-transactions";
 
-const sources = [{ value: "salary", label: "حقوق" }, { value: "subsidy", label: "یارانه" }, { value: "voucher", label: "کالابرگ" }, { value: "gift", label: "هدیه" }];
 type Wallet = { familyId: string; members: Member[]; balance: string; recent: RecentTransaction[] };
 const funds = [{ value: "general", label: "روزمره" }, { value: "investments", label: "سرمایه" }, { value: "assets", label: "دارایی" }] as const;
 type Fund = typeof funds[number]["value"];
@@ -29,7 +29,7 @@ function report(error: unknown) {
   return errorMessage(error);
 }
 
-export function FamilyWallet({ userId }: { userId: string }) {
+export function FamilyWallet({ userId, managedFamilyId, portfolioLoading }: { userId: string; managedFamilyId: string | null; portfolioLoading: boolean }) {
   const [fund, setFund] = useState<Fund>("general");
   const [families, setFamilies] = useState<Family[]>([]);
   const { selected } = useActiveFamily();
@@ -84,7 +84,7 @@ export function FamilyWallet({ userId }: { userId: string }) {
     const amount = parseAmount(String(fields.get("amount") ?? ""));
     if (amount === null) { setFormError("مبلغ رو به تومان و بین ۱ تا ۱٬۰۰۰٬۰۰۰٬۰۰۰٬۰۰۰ وارد کنین."); return; }
     if (kind === "income" && !fields.get("location")) { setFormError("حساب مقصد رو انتخاب کنین؛ اگر حسابی ندارین، از مدیریت اضافه کنین."); return; }
-    if (kind === "expenses" && !fields.get("category_id")) { setFormError("دسته‌بندی خرج رو انتخاب کنین؛ سازندهٔ خانواده می‌تونه از مدیریت اضافه‌اش کنه."); return; }
+    if (kind === "expenses" && !fields.get("category_id")) { setFormError("دسته‌بندی خرج رو انتخاب کنین؛ سازنده یا همسر می‌تونه از مدیریت اضافه‌اش کنه."); return; }
     const occurredAt = kind === "expenses" ? parseReminderDate(String(fields.get("date") ?? ""), expenseDate.time) : null;
     if (kind === "expenses" && !occurredAt) { setFormError("تاریخ خرج رو به‌صورت سال/ماه/روز شمسی وارد کنین."); return; }
     const familyId = wallet.familyId;
@@ -104,7 +104,7 @@ export function FamilyWallet({ userId }: { userId: string }) {
     finally { pending.current = false; setBusy(false); }
   }
 
-  function personalSaved(message: string) {
+  function portfolioSaved(message: string) {
     setNotice(message);
     if (message) setRevision(n => n + 1);
   }
@@ -121,7 +121,7 @@ export function FamilyWallet({ userId }: { userId: string }) {
       {loading ? <p role="status">در حال دریافت موجودی…</p> : error ? <div role="alert"><p className="dash-error">{error}</p><Button variant="ghost" onClick={() => setRevision(n => n + 1)}>تلاش دوباره</Button></div> : wallet ? <>
         <WalletBalanceAmount label={hidden ? "••••••" : balanceLabel} />
       </> : <p>برای ثبت دخل‌وخرج، اول از <a href="/families" className="underline">صفحهٔ خانواده</a> یه خانواده بسازین یا عضو خانواده بشین.</p>}
-      </> : <PersonalFundValue key={fund} fund={fund} revision={revision} hidden={hidden} />}
+      </> : portfolioLoading ? <p role="status">در حال بررسی صندوق…</p> : managedFamilyId ? <FamilyFundValue key={`${fund}:${managedFamilyId}`} fund={fund} familyId={managedFamilyId} revision={revision} hidden={hidden} /> : <p>صندوق سرمایه و دارایی برای سازنده و همسر خانواده در دسترسه.</p>}
         </div>
         <Button variant="ghost" size="icon" className="wallet-visibility" aria-label={hidden ? "نمایش مبلغ" : "پنهان کردن مبلغ"} aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? <EyeOff /> : <Eye />}</Button>
       </div>
@@ -131,14 +131,16 @@ export function FamilyWallet({ userId }: { userId: string }) {
       <div className="dash-home-actions">
         <DialogTrigger asChild><Button className="home-action home-action-income" size="lg" variant="outline" disabled={!canWrite || loading || busy} onClick={() => prepare("income")}><HandCoins aria-hidden="true" /><span>دخل</span></Button></DialogTrigger>
         <DialogTrigger asChild><Button className="home-action home-action-expense" size="lg" variant="outline" disabled={!canWrite || loading || busy} onClick={() => prepare("expenses")}><CreditCard aria-hidden="true" /><span>خرج</span></Button></DialogTrigger>
-        <InvestmentDialog onSaved={personalSaved} />
-        <AssetDialog onSaved={personalSaved} />
+        {managedFamilyId && <>
+          <InvestmentDialog key={`investments:${managedFamilyId}`} familyId={managedFamilyId} onSaved={portfolioSaved} />
+          <AssetDialog key={`assets:${managedFamilyId}`} familyId={managedFamilyId} onSaved={portfolioSaved} />
+        </>}
       </div>
       <DialogContent dir="rtl" showCloseButton={!busy} onEscapeKeyDown={e => { if (busy) e.preventDefault(); }} onInteractOutside={e => { if (busy) e.preventDefault(); }}>
         <DialogHeader><DialogTitle>{kind === "income" ? "ثبت دخل" : "ثبت خرج"}</DialogTitle><DialogDescription>برای خانوادهٔ {families.find(f => f.id === wallet?.familyId)?.name} ثبت می‌شه و اعضای خانواده می‌تونن ببیننش. همهٔ مبلغ‌ها به تومان هستن.</DialogDescription></DialogHeader>
         <form onSubmit={submit}><fieldset className="dash-form" disabled={busy}>
           <label htmlFor="wallet-amount">مبلغ (تومان)<MoneyInput id="wallet-amount" name="amount" inputMode="numeric" dir="ltr" required maxLength={24} /></label>
-          {kind === "income" ? <label htmlFor="wallet-source">منبع درآمد<Select id="wallet-source" name="source" defaultValue="salary" options={sources} disabled={busy} required /></label> : <>
+          {kind === "income" ? <label htmlFor="wallet-source">منبع درآمد<Select id="wallet-source" name="source" defaultValue="salary" options={incomeSources} disabled={busy} required /></label> : <>
             {wallet && <CategoryField key={wallet.familyId} familyId={wallet.familyId} disabled={busy} />}
           </>}
           <label htmlFor="wallet-member">{kind === "income" ? "از جانب" : "پرداخت‌کننده"}<Select id="wallet-member" name="member" defaultValue={userId} options={(wallet?.members ?? []).map(m => ({ value: m.user_id, label: m.name }))} disabled={busy} required /></label>

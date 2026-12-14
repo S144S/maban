@@ -2,8 +2,7 @@ from datetime import datetime
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from test_families import account
-from test_users import register
+from test_family_portfolios import portfolio_account, register_portfolio
 
 
 def property_data(**changes):
@@ -20,7 +19,7 @@ def test_asset_ownership_creation_and_retries(client, app):
     url = "/api/assets"
     assert client.get(url).status_code == 401
     assert client.post(url, json=property_data()).status_code == 401
-    register(client)
+    register_portfolio(client)
     for data in (property_data(), property_data(kind="land", purchase_price_toman=1000000000000),
                  car_data(), car_data(manufacture_year=2024, year_calendar="gregorian")):
         result = client.post(url, json=data)
@@ -34,9 +33,9 @@ def test_asset_ownership_creation_and_retries(client, app):
             assert entry["area_sqm"] is None
             assert entry["manufacture_year"] == data["manufacture_year"]
     assert client.get(url).json()["count"] == 4
-    assert client.get(url + "?offset=4").json()["entries"] == []
-    assert client.get(url + "?offset=-1").status_code == 422
-    other, _ = account(app, "09123456780")
+    assert client.get(url, params={"offset": 4}).json()["entries"] == []
+    assert client.get(url, params={"offset": -1}).status_code == 422
+    other, _ = portfolio_account(app, "09123456780")
     with other:
         assert other.get(url).json()["entries"] == []
         assert other.post(url, json=car_data()).status_code == 201
@@ -44,7 +43,7 @@ def test_asset_ownership_creation_and_retries(client, app):
 
 
 def test_asset_validation(client):
-    register(client)
+    register_portfolio(client)
     for changes in ({"title": "  "}, {"location": " "}, {"area_sqm": "0"}, {"area_sqm": "1.001"},
                     {"area_sqm": "NaN"}, {"area_sqm": True}, {"area_sqm": "1000000001"},
                     {"brand": "x"}, {"purchase_price_toman": 0}, {"purchase_price_toman": 1.2},
@@ -66,7 +65,7 @@ def test_asset_schema_ownership():
 
 
 def test_property_unit_price_is_separate_from_purchase_total(client):
-    register(client)
+    register_portfolio(client)
     for kind in ("house", "land"):
         data = property_data(kind=kind, price_per_sqm_toman=100000000)
         response = client.post("/api/assets", json=data)
@@ -82,7 +81,7 @@ def test_property_unit_price_is_separate_from_purchase_total(client):
 
 
 def test_car_combined_model_without_brand(client):
-    register(client)
+    register_portfolio(client)
     data = car_data(model="پژو 206 SD")
     del data["brand"]
     result = client.post("/api/assets", json=data)
@@ -92,8 +91,8 @@ def test_car_combined_model_without_brand(client):
     assert client.post("/api/assets", json=data).json() == result.json()
 
 
-def test_savings_are_private_and_use_the_recorded_amount(client, app):
-    register(client)
+def test_family_savings_use_the_recorded_amount(client, app):
+    register_portfolio(client)
     url = "/api/assets"
     data = {"kind": "savings", "title": " پس‌انداز سفر ", "savings_amount_toman": 24000000,
             "request_id": str(uuid4())}
@@ -115,9 +114,9 @@ def test_savings_are_private_and_use_the_recorded_amount(client, app):
     assert client.get(f"{url}/rates").json()["entries"] == []
     assert client.put(f"{url}/rates/{entry['id']}", json={"unit_price_toman": 100}).status_code == 409
     today = datetime.now(ZoneInfo("Asia/Tehran")).date()
-    report = client.get(f"{url}/report?start={today}&end={today}").json()
+    report = client.get(f"{url}/report", params={"start": today, "end": today}).json()
     assert report["total_toman"] == "24000000"
     assert report["groups"] == [{"kind": "savings", "total_toman": "24000000", "unpriced_count": 0}]
-    with account(app, "09123456780")[0] as other:
+    with portfolio_account(app, "09123456780")[0] as other:
         assert other.get(url).json()["entries"] == []
         assert other.get(f"{url}/current-summary").json()["total_toman"] == "0"
